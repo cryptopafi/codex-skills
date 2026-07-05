@@ -1,0 +1,26 @@
+{
+  "env_files": [
+    "${TELEGRAM_SEND_ENV_FILE}"
+  ],
+  "sender_accounts": {
+    "leonardo-concierge": {
+      "display": "Leonardo Concierge",
+      "session_candidates": [
+        "${TELEGRAM_LEONARDO_CONCIERGE_SESSION}",
+        "${LEONARDO_CONCIERGE_TELEGRAM_SESSION}",
+        "${CONCIERGE_TELEGRAM_SESSION}",
+        "${PROFILE_HOME}/data/telegram-user/concierge_telegram.session",
+        "${PROFILE_HOME}/data/telegram-user/concierge_telegram",
+        "${HERMES_CONCIERGE_PROFILE_HOME}/data/telegram-user/concierge_telegram.session",
+        "${HERMES_CONCIERGE_PROFILE_HOME}/data/telegram-user/concierge_telegram"
+      ]
+    },
+    "default": {
+      "display": "Default Telegram session",
+      "session_candidates": [
+        "${TELEGRAM_SESSION_SOURCE}",
+        "${TELEGRAM_SESSION_PATH}"
+      ]
+    }
+  }
+}

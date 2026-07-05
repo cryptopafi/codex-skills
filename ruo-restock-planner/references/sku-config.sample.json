@@ -1,0 +1,189 @@
+{
+  "_comment": "OPERATING config for ruo-restock-planner v1.4.0. personal_fraction computed from Pafi/Victor/Dragos/Sultan (Sultan owner acct = internal; his friends Tim/Mr W/Mo/Cookie = real customers) internal-account consumption (2026-07-02); SKUs w/o delivered sales default 0.5. Tiers = external EU research (Pafi-approved). budget_cap_usd=10000/month (Pafi 2026-07-02). COA=raw Janoshik catalog; script applies coa_group_rate 0.85. Box size = 10 vials (round_to_pack_size); all orders in whole boxes. Supplier lead = 30d (real 25+; measured paid->received in Supabase is log-date not arrival, so unreliable).",
+  "supplier_moq": 10,
+  "coa_group_rate": 0.85,
+  "budget_cap_usd": 10000,
+  "unproven_floor_cap": 3,
+  "unproven_velocity_threshold_90d": 1,
+  "tier_floors": {
+    "HIGH": 8,
+    "MED": 4,
+    "LOW": 2
+  },
+  "default_personal_fraction": 0.5,
+  "stacks": {
+    "GLOW": [
+      "GHKCU-50MG",
+      "BPC157-5MG",
+      "TB500-5MG"
+    ],
+    "KLOW": [
+      "GHKCU-50MG",
+      "BPC157-5MG",
+      "TB500-5MG",
+      "KPV-10MG"
+    ]
+  },
+  "skus": {
+    "BPC157-5MG": {
+      "tier": "HIGH",
+      "coa_cost_usd": 215,
+      "personal_fraction": 0.49
+    },
+    "TB500-5MG": {
+      "tier": "HIGH",
+      "coa_cost_usd": 215,
+      "personal_fraction": 0.47
+    },
+    "IPAMORELIN-5MG": {
+      "tier": "MED",
+      "coa_cost_usd": 215,
+      "personal_fraction": 0.27
+    },
+    "MT2-10MG": {
+      "tier": "HIGH",
+      "coa_cost_usd": 215,
+      "personal_fraction": 0.75
+    },
+    "PT141-10MG": {
+      "tier": "HIGH",
+      "coa_cost_usd": 215,
+      "personal_fraction": 0.5
+    },
+    "AOD9604-5MG": {
+      "tier": "LOW",
+      "coa_cost_usd": 215,
+      "personal_fraction": 0.5
+    },
+    "BAC-10ML": {
+      "tier": "LOW",
+      "coa_cost_usd": 145,
+      "personal_fraction": 0.32
+    },
+    "TESAMORELIN-10MG": {
+      "tier": "MED",
+      "coa_cost_usd": 290,
+      "personal_fraction": 0.37
+    },
+    "SEMAX-10MG": {
+      "tier": "MED",
+      "coa_cost_usd": 290,
+      "personal_fraction": 0.0
+    },
+    "SELANK-10MG": {
+      "tier": "MED",
+      "coa_cost_usd": 290,
+      "personal_fraction": 0.0
+    },
+    "CJC1295-5MG": {
+      "tier": "MED",
+      "coa_cost_usd": 290,
+      "personal_fraction": 0.5
+    },
+    "CJC1295DAC-5MG": {
+      "tier": "LOW",
+      "coa_cost_usd": 290,
+      "personal_fraction": 0.5
+    },
+    "DSIP-10MG": {
+      "tier": "LOW",
+      "coa_cost_usd": 290,
+      "personal_fraction": 0.0
+    },
+    "IGF1LR3-1MG": {
+      "tier": "LOW",
+      "coa_cost_usd": 360,
+      "personal_fraction": 0.5
+    },
+    "RETATRUTIDE-10MG": {
+      "tier": "LOW",
+      "coa_cost_usd": 330,
+      "personal_fraction": 0.39,
+      "note": "GLP-1: legal-review, keep lean (EMA/HMA warning)"
+    },
+    "RETATRUTIDE-30MG": {
+      "tier": "LOW",
+      "coa_cost_usd": 330,
+      "personal_fraction": 1.0,
+      "note": "GLP-1: legal-review, keep lean (EMA/HMA warning)"
+    },
+    "TIRZEPATIDE-10MG": {
+      "tier": "LOW",
+      "coa_cost_usd": 330,
+      "personal_fraction": 0.5,
+      "note": "GLP-1: legal-review, keep lean (EMA/HMA warning)"
+    },
+    "5AMINO1MQ-50MG": {
+      "tier": "LOW",
+      "coa_cost_usd": 450,
+      "personal_fraction": 0.39
+    },
+    "MOTSC-10MG": {
+      "tier": "LOW",
+      "coa_cost_usd": 450,
+      "personal_fraction": 0.58
+    },
+    "NAD+-500MG": {
+      "tier": "LOW",
+      "coa_cost_usd": 450,
+      "personal_fraction": 0.44
+    },
+    "SLUPP332-5MG": {
+      "tier": "LOW",
+      "coa_cost_usd": 450,
+      "personal_fraction": 0.5
+    },
+    "EPITHALON-10MG": {
+      "tier": "LOW",
+      "coa_cost_usd": 450,
+      "personal_fraction": 0.0
+    },
+    "KPV-10MG": {
+      "tier": "MED",
+      "coa_cost_usd": 450,
+      "personal_fraction": 0.11
+    },
+    "KISSPEPTIN10-5MG": {
+      "tier": "LOW",
+      "coa_cost_usd": 450,
+      "personal_fraction": 0.56
+    },
+    "GHKCU-50MG": {
+      "tier": "HIGH",
+      "coa_cost_usd": 450,
+      "personal_fraction": 0.39
+    },
+    "GLUTHATION-1500MG": {
+      "tier": "LOW",
+      "coa_cost_usd": 450,
+      "personal_fraction": 0.5
+    },
+    "SS31-10MG": {
+      "tier": "LOW",
+      "coa_cost_usd": 450,
+      "personal_fraction": 0.5
+    },
+    "THYMOSINALPHA1-10MG": {
+      "tier": "MED",
+      "coa_cost_usd": 450,
+      "personal_fraction": 0.5
+    },
+    "VIP-10MG": {
+      "tier": "LOW",
+      "coa_cost_usd": 450,
+      "personal_fraction": 0.5
+    },
+    "CEREBROLYSIN-60MG": {
+      "tier": "LOW",
+      "coa_cost_usd": 450,
+      "personal_fraction": 0.5
+    },
+    "FOXO4-10MG": {
+      "tier": "LOW",
+      "coa_cost_usd": 450,
+      "personal_fraction": 0.5
+    }
+  },
+  "round_to_pack_size": 10,
+  "supplier_quoted_lead_days": 30
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Banner Visual QA"
+  short_description: "Validate raster banner ads before delivery"
+  default_prompt: "Validate this banner image against the requested channel specs and visible copy before final delivery."

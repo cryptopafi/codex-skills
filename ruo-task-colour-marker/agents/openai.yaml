@@ -1,0 +1,4 @@
+interface:
+  display_name: "RUO Task Colour Marker"
+  short_description: "Colour-code RUO dashboard tasks"
+  default_prompt: "Use $ruo-task-colour-marker to update the RUO task dashboard colours from my latest task notes."

@@ -1,0 +1,6 @@
+interface:
+  display_name: "RUO Audit Controller"
+  short_description: "Propagate RUO audit corrections safely"
+  default_prompt: "Use $ruo-financial-audit-controller to apply this RUO audit correction and show the control matrix."
+policy:
+  allow_implicit_invocation: true

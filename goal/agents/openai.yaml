@@ -1,0 +1,4 @@
+interface:
+  display_name: "Goal"
+  short_description: "Persistent Codex goal tracking"
+  default_prompt: "Use $goal to keep working until a verifiable Codex task goal is complete."

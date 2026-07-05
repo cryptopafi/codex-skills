@@ -1,0 +1,53 @@
+{
+  "type": "object",
+  "required": ["model", "target", "verdict", "nplf", "findings"],
+  "additionalProperties": false,
+  "properties": {
+    "model": { "type": "string" },
+    "target": { "type": "string" },
+    "verdict": { "type": "string", "enum": ["PASS", "CONDITIONAL", "FAIL"] },
+    "nplf": {
+      "type": "object",
+      "required": ["d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "total", "d1_rationale", "d2_rationale", "d3_rationale", "d4_rationale", "d5_rationale", "d6_rationale", "d7_rationale", "d8_rationale"],
+      "additionalProperties": false,
+      "properties": {
+        "d1": { "type": "number" },
+        "d2": { "type": "number" },
+        "d3": { "type": "number" },
+        "d4": { "type": "number" },
+        "d5": { "type": "number" },
+        "d6": { "type": "number" },
+        "d7": { "type": "number" },
+        "d8": { "type": "number" },
+        "total": { "type": "number" },
+        "d1_rationale": { "type": "string" },
+        "d2_rationale": { "type": "string" },
+        "d3_rationale": { "type": "string" },
+        "d4_rationale": { "type": "string" },
+        "d5_rationale": { "type": "string" },
+        "d6_rationale": { "type": "string" },
+        "d7_rationale": { "type": "string" },
+        "d8_rationale": { "type": "string" }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "severity", "file", "line", "category", "summary", "fix", "confidence", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "severity": { "type": "string", "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"] },
+          "file": { "type": "string" },
+          "line": { "type": "integer" },
+          "category": { "type": "string", "enum": ["logic", "security", "structure", "compliance", "resilience", "integration", "portability", "naming"] },
+          "summary": { "type": "string" },
+          "fix": { "type": "string" },
+          "confidence": { "type": "integer" },
+          "source": { "type": "string" }
+        }
+      }
+    }
+  }
+}
