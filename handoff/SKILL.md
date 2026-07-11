@@ -1,6 +1,9 @@
 ---
 name: handoff
 description: "Run a comprehensive Codex session handoff: save important findings to Cortex, update impacted project cards and sync them to Cortex, write durable findings to LLM-Wiki when reusable, append Genie updates, write a session summary, preserve pending tasks, check agents/modes, sync relevant git repos when available, and return a final report. Use when Pafi says handoff, /handoff, save session, wrap up everything, session end, or prepare next session. ANTI-PATTERN: Do not use for quick summaries, single-file saves, or WISH Step H task delegation."
+metadata:
+  model: gpt-5.6-sol
+  reasoning_effort: high
 ---
 
 # Handoff

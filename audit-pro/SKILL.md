@@ -2,6 +2,8 @@
 name: audit-pro
 description: "Portable Audit Pro workflow for Codex/Hermes. Use for '/audit-pro', '/audit', 'audit this', 'review this code', 'check this procedure', or any NPLF quality gate across code, procedures, skills, plugins, config, prompts, and architecture. Self-contained: uses bundled procedure, references, profiles, and scripts under this skill folder. External stores/exporters are optional and disabled unless explicitly configured."
 metadata:
+  model: gpt-5.6-sol
+  reasoning_effort: max
   argument-hint: "<target> [--profile <name>] [--codex-only|--crossmodel|--claude-only|--gemini-only] [--tier LIGHT|STANDARD|DEEP] [--light] [--loop] [--auto-fix] [--html]"
   version: "1.3.2"
 ---
@@ -10,7 +12,7 @@ metadata:
 
 This is the portable Codex/Hermes install of Audit Pro. It must run from its own skill folder and must not depend on source-system project paths.
 
-Audit Pro is Codex-native in this portable Codex/Hermes install: Codex CLI with `gpt-5.5` is the default audit authority for normal, light, and single-authority audits. Optional cross-model discovery uses Claude CLI and Gemini CLI as discovery lanes only; Codex/GPT-5.5 remains the final reconciler and verdict authority.
+Audit Pro is Codex-native in this portable Codex/Hermes install: Codex CLI with `gpt-5.6-sol` at `max` reasoning is the default audit authority for normal, light, and single-authority audits. Optional cross-model discovery uses Claude CLI and Gemini CLI as discovery lanes only; Codex/GPT-5.6 Sol remains the final reconciler and verdict authority.
 
 ## Skill Root
 
@@ -54,11 +56,12 @@ Scripts nested deeper than `scripts/` must resolve from their own depth or requi
 
 If `output/` or `state/` is unavailable in a restricted runtime, return the markdown report inline and mark artifact persistence as skipped rather than silently failing.
 
-Optional external stores/exporters are disabled by default. Normal execution is Codex-native and does not require Claude CLI. Cross-model dispatch is explicit via `--crossmodel` and requires three distinct lanes: Claude discovery, Gemini discovery, and Codex/GPT-5.5 reconciliation. Configure binaries and optional stores via:
+Optional external stores/exporters are disabled by default. Normal execution is Codex-native and does not require Claude CLI. Cross-model dispatch is explicit via `--crossmodel` and requires three distinct lanes: Claude discovery, Gemini discovery, and Codex/GPT-5.6 Sol reconciliation. Configure binaries and optional stores via:
 
 - `AUDIT_PRO_STORE_URL` for a knowledge-store endpoint.
 - `AUDIT_PRO_EXPORT_DIR` for external report export.
-- `AUDIT_PRO_CODEX_MODEL` for the Codex authority model, default `gpt-5.5`.
+- `AUDIT_PRO_CODEX_MODEL` for the Codex authority model, default `gpt-5.6-sol`.
+- `AUDIT_PRO_CODEX_REASONING_EFFORT` for the authority reasoning level, default `max`.
 - `CODEX_BIN` for the Codex CLI binary.
 - `CLAUDE_BIN` or `GEMINI_BIN` for optional external model dispatch scripts.
 

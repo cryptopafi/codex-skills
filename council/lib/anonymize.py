@@ -35,7 +35,7 @@ from .runtime import support_provider_key
 # ---------------------------------------------------------------------------
 
 # Voice-normalizer provider. Non-advisor support routing uses the host runtime:
-# Codex -> GPT-5.5; Claude Code -> Claude runtime model.
+# Codex -> GPT-5.6 Sol; Claude Code -> Claude runtime model.
 _VOICE_PROVIDER = support_provider_key()
 
 # Keys that MAY appear in the anonymized output dicts (letter added by 5c).

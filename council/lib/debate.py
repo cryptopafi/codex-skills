@@ -50,7 +50,7 @@ from ._providers import PROVIDER_REGISTRY
 _ADVISOR_MODULES: dict[str, Any] = {
     "gemini-3.1-pro": advisor_gemini,
     "opus-4-8": advisor_opus,
-    "gpt-5.5": advisor_gpt,
+    "gpt-5.6-sol": advisor_gpt,
 }
 
 
@@ -356,7 +356,7 @@ def _call_advisor_with_revision(
     """
     Re-invoke the advisor lane with a REVISION prompt.
 
-    Uses the original advisor's provider_key (gemini-3.1-pro/opus-4-8/gpt-5.5).
+    Uses the original advisor's provider_key (gemini-3.1-pro/opus-4-8/gpt-5.6-sol).
     System prompt loaded from prompts/debate-revisor.md.
     Returns a new advisor dict (same shape as advisor_*.advise()).
     """
@@ -620,9 +620,9 @@ def _get_max_reasoning_kwargs(provider_key: str) -> dict:
         return {"thinking_config": {"thinking_level": "high"}}
     elif provider_key == "opus-4-8":
         return {"thinking": {"type": "enabled", "effort": "high"}}
-    elif provider_key == "gpt-5.5":
+    elif provider_key == "gpt-5.6-sol":
         return {
-            "reasoning": {"effort": "xhigh"},
+            "reasoning": {"effort": "max"},
             "text": {"verbosity": "high"},
             "_use_responses_api": True,
         }

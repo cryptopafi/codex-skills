@@ -3,13 +3,18 @@ name: delphi
 description: "Dispatch Delphi/NexusOS research jobs from Codex through the existing Delphi Pro plugin. Use when Pafi asks Codex to run Delphi, D1-D4 research, deep research, scout/citation-heavy research, or NexusOS research briefs."
 metadata:
   argument-hint: "<topic> [--depth auto|D1|D2|D3|D4] [--budget USD]"
-  model: gpt-5.2-codex
-  version: "1.2.1"
+  model: gpt-5.6-sol
+  reasoning_effort: high
+  version: 1.2.1
 ---
 
 # /delphi — Codex Adapter for NexusOS Delphi
 
 This skill gives Codex direct access to Delphi by wrapping the existing NexusOS/Claude Delphi implementation. It does not duplicate Delphi Pro logic.
+
+The adapter itself inherits the Codex host default (`gpt-5.6-sol`, `high`). The
+`--model` option applies only to the legacy Claude backend; the Codex/Python
+research backends have their own deterministic provider routing.
 
 ## Decision
 

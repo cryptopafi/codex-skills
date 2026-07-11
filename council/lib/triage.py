@@ -22,7 +22,7 @@ from .runtime import support_provider_key
 # ---------------------------------------------------------------------------
 
 # Support steps use the host runtime's native model:
-# Codex -> GPT-5.5; Claude Code -> Claude runtime model.
+# Codex -> GPT-5.6 Sol; Claude Code -> Claude runtime model.
 _MODEL = support_provider_key()
 _MAX_TOKENS = 400
 _TEMPERATURE = 0.0
@@ -57,7 +57,7 @@ def triage(target_text: str, threshold: int = 40, force: bool = False, task_id: 
           "reason": str,
           "support_call_count": int,
           "support_tokens": {"in": int, "out": int},
-          "haiku_call_count": int,  # legacy alias; counts successful GPT-5.5 responses
+          "haiku_call_count": int,  # legacy alias; counts successful GPT-5.6 Sol responses
           "haiku_tokens": {"in": int, "out": int},  # legacy alias
         }
 

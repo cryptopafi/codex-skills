@@ -135,30 +135,30 @@ Emit VK: `🔍 [AUDIT-PRO] tier: {TIER} | dse: {DSE-NAME(s)|none}`
 
 | Subject Type | Primary Agent | Secondary Agents | Model |
 |-------------|--------------|-----------------|-------|
-| `code` | `code-auditor` | `silent-failure-auditor`, `bestpractices-auditor` | Codex/GPT-5.5 |
-| `procedure` | `procedure-auditor` | `bestpractices-auditor` | Codex/GPT-5.5 |
-| `skill` | `skill-auditor` | `procedure-auditor` (structure), `bestpractices-auditor` | Codex/GPT-5.5 |
-| `plugin` | `plugin-auditor` | `skill-auditor` (if has SKILL.md) | Codex/GPT-5.5 |
-| `architecture` | `architecture-auditor` | `config-auditor`, `bestpractices-auditor` | Codex/GPT-5.5 |
-| best-practices check | `bestpractices-auditor` | — | Codex/GPT-5.5 |
-| `config` | `config-auditor` | `silent-failure-auditor` | Codex/GPT-5.5 |
-| `prompt` | `prompt-auditor` | — | Codex/GPT-5.5 |
-| portability explicit | `plugin-auditor` (DSE-COMPAT) | any primary agent | Codex/GPT-5.5 |
-| confidence scoring | `confidence-scorer` | — | Codex/GPT-5.5 internal confidence pass |
+| `code` | `code-auditor` | `silent-failure-auditor`, `bestpractices-auditor` | Codex/GPT-5.6 Sol (`max`) |
+| `procedure` | `procedure-auditor` | `bestpractices-auditor` | Codex/GPT-5.6 Sol (`max`) |
+| `skill` | `skill-auditor` | `procedure-auditor` (structure), `bestpractices-auditor` | Codex/GPT-5.6 Sol (`max`) |
+| `plugin` | `plugin-auditor` | `skill-auditor` (if has SKILL.md) | Codex/GPT-5.6 Sol (`max`) |
+| `architecture` | `architecture-auditor` | `config-auditor`, `bestpractices-auditor` | Codex/GPT-5.6 Sol (`max`) |
+| best-practices check | `bestpractices-auditor` | — | Codex/GPT-5.6 Sol (`max`) |
+| `config` | `config-auditor` | `silent-failure-auditor` | Codex/GPT-5.6 Sol (`max`) |
+| `prompt` | `prompt-auditor` | — | Codex/GPT-5.6 Sol (`max`) |
+| portability explicit | `plugin-auditor` (DSE-COMPAT) | any primary agent | Codex/GPT-5.6 Sol (`max`) |
+| confidence scoring | `confidence-scorer` | — | Codex/GPT-5.6 Sol (`max`) internal confidence pass |
 
 Canonical role term: **in-session reconciler** = the active agent/session/agent-runtime auditor that reads external findings, audits independently, and owns final findings/verdict. Older wording (`agent`, `agent/session`, `agent runtime`) refers to this same role unless explicitly marked external.
 
 Per-agent rubrics: `references/agent-scoring-rubric.md`.
 
-`confidence-scorer` is an internal Codex/GPT-5.5 scoring pass. It filters or downgrades low-confidence findings and does not create new findings unless the main audit pass independently verifies them.
+`confidence-scorer` is an internal Codex/GPT-5.6 Sol (`max`) scoring pass. It filters or downgrades low-confidence findings and does not create new findings unless the main audit pass independently verifies them.
 
 **Model selection:**
 
 | Condiție | Mode | Modele |
 |---------|------|--------|
-| <300 linii + fără bash + fără security | `single` | Codex/GPT-5.5 authority |
-| ≥300 linii SAU bash SAU security | `crossmodel` | Claude CLI discovery + Gemini discovery + Codex/GPT-5.5 reconciliation |
-| Plans / architecture docs | `crossmodel` | Claude CLI discovery + Gemini discovery + Codex/GPT-5.5 reconciliation |
+| <300 linii + fără bash + fără security | `single` | Codex/GPT-5.6 Sol (`max`) authority |
+| ≥300 linii SAU bash SAU security | `crossmodel` | Claude CLI discovery + Gemini discovery + Codex/GPT-5.6 Sol (`max`) reconciliation |
+| Plans / architecture docs | `crossmodel` | Claude CLI discovery + Gemini discovery + Codex/GPT-5.6 Sol (`max`) reconciliation |
 | `--codex-only` / `--crossmodel` forced | override | Forțează Codex single-authority sau three-lane cross-model |
 
 Emit VK: `🔍 [AUDIT-PRO] mode: {single|crossmodel} | agents: {list}`
@@ -517,7 +517,7 @@ Salvează fiecare audit cu delta față de auditul anterior pe același target.
 | Name | Version/Source | Required/Optional | Purpose |
 |------|---------------|------------------|---------|
 | FORGE-AUDIT v1.7 | bundled references and `AUDIT-PRO.md` | Required | Parent rubric lineage — sursă NPLF calibration, DSE-WORKFLOW, DSE-RESEARCH |
-| Codex CLI | `codex` CLI binary (PATH), model `${AUDIT_PRO_CODEX_MODEL:-gpt-5.5}` | Required | Default audit authority and final reconciler — all final findings + verdict |
+| Codex CLI | `codex` CLI binary (PATH), model `${AUDIT_PRO_CODEX_MODEL:-gpt-5.6-sol}`, reasoning `${AUDIT_PRO_CODEX_REASONING_EFFORT:-max}` | Required | Default audit authority and final reconciler — all final findings + verdict |
 | Gemini CLI | `gemini` CLI binary (PATH) | Optional normally; required for `--crossmodel` | External one-shot discovery audit |
 | Claude CLI Opus 4.8 | `claude` CLI binary (PATH), model `${CLAUDE_AUDIT_MODEL:-claude-opus-4-8}` | Optional normally; required for `--crossmodel` | External one-shot discovery audit via `claude-opus-audit-dispatch.sh` |
 | optional knowledge-store API | `${AUDIT_PRO_STORE_URL:-disabled}/api/store` | Optional | Logging audit results when explicitly configured; fallback: `output/pending/` |

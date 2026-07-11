@@ -3,17 +3,17 @@ name: council
 description: "Run a 3-model advisor council for strategic decisions, architecture choices, and plans. Use when Pafi asks for /council, council review, or multi-model decision audit. ANTI-PATTERN: Do not use for code artifact quality review; use audit-pro."
 metadata:
   argument-hint: "<target> [options]"
-  model: gpt-5.5
-  reasoning_effort: high
+  model: gpt-5.6-sol
+  reasoning_effort: max
   version: "1.0.7-portable-v1"
-  advisor_models: "ollama-glm-5.2-cloud, opus-4-8, gpt-5.5"
+  advisor_models: "ollama-glm-5.2-cloud, opus-4-8, gpt-5.6-sol"
   fallback_advisor_models: "deepseek-v4-pro"
   cost_cap_deep_usd: 18.00
   cost_cap_quick_usd: 2.00
   cost_cap_standard_usd: 6.00
   default_depth: standard
   slash: /council
-  support_provider: gpt-5.5
+  support_provider: gpt-5.6-sol
   triage_threshold: 40
 ---
 
@@ -29,9 +29,9 @@ Runtime-neutral council behavior: evaluate a decision target with multiple indep
 
 ## Purpose
 
-`/council` runs Ollama Cloud GLM 5.2, Claude Opus 4.8, and GPT-5.5 as independent
+`/council` runs Ollama Cloud GLM 5.2, Claude Opus 4.8, and GPT-5.6 Sol as independent
 advisor lanes at max-reasoning intensity on the same brief, then Codex's native
-GPT-5.5 support model synthesizes a single decision while preserving dissent.
+GPT-5.6 Sol support model synthesizes a single decision while preserving dissent.
 Advisor models remain fixed as first choice; if one primary advisor lane is
 unavailable, the orchestrator tries fallback advisors in deterministic order:
 Ollama Cloud GLM 5.2 for non-Ollama primary failures, then DeepSeek V4 Pro. Substituted lanes preserve the
@@ -243,7 +243,7 @@ Invoking `/council <target> [options]` runs the following flow:
 1. `lib.args.parse_args(argv)` — validate and return a typed args dict; raises
    `ValueError` on bad flags or unsupported depth values.
 2. `lib.orchestrator.run_council(target, **kwargs)` — execute the full 8-step
-   pipeline: workspace init → GPT-5.5 triage → GPT-5.5 normalize → independent sequential advisors →
+   pipeline: workspace init → GPT-5.6 Sol triage → GPT-5.6 Sol normalize → independent sequential advisors →
    anonymize → reconcile → optional debate → ledger writeback.
 3. Result object printed to stdout as a one-line summary:
    `<tier> conf=<float> cost=$<float> verdict=~/.nexus/workspace/council/<id>/verdict.md`

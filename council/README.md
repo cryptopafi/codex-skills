@@ -1,7 +1,7 @@
 # advisor-council — /council Skill  `v1.0.7`
 
 `/council` runs a three-model max-reasoning council (Ollama Cloud GLM 5.2, Claude
-Opus 4.8, GPT-5.5) against a brief, anonymizes and voice-normalizes all three
+Opus 4.8, GPT-5.6 Sol) against a brief, anonymizes and voice-normalizes all three
 advisor outputs, then passes them to a runtime-native reconciler that synthesizes a
 single tier-stamped verdict while preserving documented dissent. If one primary
 advisor lane is unavailable after retry, the orchestrator tries fallback
@@ -92,7 +92,7 @@ Step 3 — Normalize (runtime-native support model)
 Step 4 — Parallel advisors (200s timeout at standard depth)
    Lane A (Ollama Cloud GLM 5.2, num_ctx=131072): PASS conf=0.82
    Lane B (Opus 4.8, thinking.effort=high): REVISE conf=0.71
-   Lane C (GPT-5.5, reasoning.effort=xhigh): PASS conf=0.78
+   Lane C (GPT-5.6 Sol, reasoning.effort=max): PASS conf=0.78
 
 Step 5 — Anonymize (5a strip + 5b runtime voice-norm + 5c shuffle)
    reasoning_chain dropped from all disk-bound dicts
@@ -177,7 +177,7 @@ Runtime dependencies:
 
 Optional overrides:
 - `COUNCIL_RUNTIME=codex|claude-code` selects the support runtime explicitly.
-  `.agents` and `.codex` installs intentionally default to Codex/GPT-5.5;
+  `.agents` and `.codex` installs intentionally default to Codex/GPT-5.6 Sol;
   `.claude` installs default to Claude Code/Opus 4.8.
 - `COUNCIL_SUPPORT_PROVIDER=<provider-key>` overrides support calls only.
 - `COUNCIL_WORKSPACE_DIR=<path>` overrides verdict/workspace output.
@@ -200,7 +200,7 @@ These are known, documented constraints — not aspirational gaps. Do not work
 around them silently.
 
 - **Sequential advisor calls:** Step 4 calls the three advisors one at a time. Parallel dispatch is the v1.1 roadmap item; it would save approximately 60% of wall-clock time at standard depth.
-- **Runtime support routing:** Triage, brief normalization, voice normalization, and reconciliation use the host runtime model: GPT-5.5 for Codex/.agents, Claude runtime for Claude Code. Only the three advisor/auditor lanes remain fixed multi-vendor lanes.
+- **Runtime support routing:** Triage, brief normalization, voice normalization, and reconciliation use the host runtime model: GPT-5.6 Sol for Codex/.agents, Claude runtime for Claude Code. Only the three advisor/auditor lanes remain fixed multi-vendor lanes.
 - **Reconciler family tradeoff:** The reconciler is runtime-native, so it can share a family with one advisor lane. Anonymization mitigates but does not eliminate this correlated-bias risk.
 - **Support-model fallback remains limited:** Advisor lanes now have GLM/DeepSeek
   fallbacks, but if the host runtime support model is unreachable, triage,

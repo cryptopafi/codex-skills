@@ -5,7 +5,7 @@ Pafi's environment uses OAuth only (no API keys for Anthropic/OpenAI).
 This module centralizes credential retrieval with fail-closed defaults.
 
 Anthropic: macOS keychain "Claude Code-credentials" → ~/.claude/.credentials.json → ANTHROPIC_API_KEY env
-OpenAI/GPT-5.5: ~/.codex/auth.json consumed by `codex exec` CLI (no direct load needed)
+OpenAI/GPT-5.6 Sol: ~/.codex/auth.json consumed by `codex exec` CLI (no direct load needed)
 Gemini: GEMINI_API_KEY / GOOGLE_API_KEY env (no OAuth)
 """
 
@@ -30,7 +30,7 @@ def load_anthropic_oauth_token() -> str:
     fall back to ~/.claude/.credentials.json, then fall back to ANTHROPIC_API_KEY env.
 
     v1.0.3 IMPORTANT: The token returned here is subscription-scoped
-    ([ANTHROPIC_OAUTH_TOKEN]), NOT API-scoped. It MUST NOT be passed to
+    (sk-ant-oat01-...), NOT API-scoped. It MUST NOT be passed to
     anthropic.Anthropic(auth_token=...).messages.create() — that returns 401.
 
     The ONLY valid use of this token is via the `claude` CLI subprocess, which

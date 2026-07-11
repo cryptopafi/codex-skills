@@ -18,13 +18,13 @@ Arguments are passed as `$ARGUMENTS`. Parse them:
 |----------|--------|--------|
 | `<target>` | path, dir, or keyword (`claude`, `gemini`) | Primary subject to audit |
 | `--profile <name>` | name without extension | Load `$AUDIT_PRO_ROOT/profiles/<name>.local.md` |
-| `--codex-only` | flag | Codex/GPT-5.5 authority path only. This is the default for normal and `--light` audits. |
-| `--crossmodel` | flag | Three-lane audit: Claude discovery + Gemini discovery + Codex/GPT-5.5 final reconciliation. Fails closed if any required lane is unavailable. |
+| `--codex-only` | flag | Codex/GPT-5.6 Sol authority path only. This is the default for normal and `--light` audits. |
+| `--crossmodel` | flag | Three-lane audit: Claude discovery + Gemini discovery + Codex/GPT-5.6 Sol final reconciliation. Fails closed if any required lane is unavailable. |
 | `--claude-only` | flag | External Claude discovery report only; no final verdict authority unless later reconciled by Codex. |
 | `--gemini-only` | flag | External Gemini discovery report only; no final verdict authority unless later reconciled by Codex. |
 | `--tier <tier>` | `LIGHT`, `STANDARD` (default), `DEEP` | Override auto-detected tier |
 | `--auto-fix` | flag | Enable Ralph loop (auto on non-code, requires confirm on code). Works with `--light` too. |
-| `--light` | flag | Single-pass Codex/GPT-5.5, no external discovery. Combinable with `--auto-fix` for fast convergence loop. |
+| `--light` | flag | Single-pass Codex/GPT-5.6 Sol, no external discovery. Combinable with `--auto-fix` for fast convergence loop. |
 | `--loop` | flag | **Shortcut** for `--light --auto-fix`. Fast audit + fix convergence loop. |
 | `--html` | flag | Generate HTML report after markdown report |
 | `--export openclaw` | legacy flag | Deprecated. OpenClaw export was an external wrapper path and is not bundled in portable Hermes audit-pro. |
@@ -60,7 +60,7 @@ When `--crossmodel` is specified:
    - **Gemini**: `bash $AUDIT_PRO_ROOT/scripts/gemini-audit-dispatch.sh --files "..." --tier STANDARD --timeout 300`
    Both scripts handle their own auth checks, retries with exponential backoff, and output validation. If either fails, the cross-model audit fails closed with a `.failed.md` report.
 3. Merge external findings: dedup by `file:line` — same category → keep higher severity; different categories → keep both
-4. Run Codex/GPT-5.5 as final reconciler and verdict authority. External findings are discovery only.
+4. Run Codex/GPT-5.6 Sol as final reconciler and verdict authority. External findings are discovery only.
 5. Codex reconciliation begins with external findings as seed input and must CONFIRM / UPGRADE / DOWNGRADE / DISMISS each material finding.
 6. No Ralph loop on external models themselves — they are one-shot only (Design Decision 13 — no Ralph loop on external models)
 

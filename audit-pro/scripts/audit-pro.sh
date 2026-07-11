@@ -2,15 +2,16 @@
 set -euo pipefail
 
 # audit-pro.sh — portable CLI wrapper for AUDIT-PRO skill
-# Default authority engine: Codex CLI using GPT-5.5.
-# Cross-model mode: Claude + Gemini discovery, Codex/GPT-5.5 reconciliation.
+# Default authority engine: Codex CLI using GPT-5.6 Sol at max reasoning.
+# Cross-model mode: Claude + Gemini discovery, Codex/GPT-5.6 Sol reconciliation.
 
 VERSION="1.3.2"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 AUDIT_PRO_ROOT="${AUDIT_PRO_ROOT:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 OUTPUT_DIR="${AUDIT_PRO_OUTPUT_DIR:-$AUDIT_PRO_ROOT/output}"
 CODEX_BIN="${CODEX_BIN:-codex}"
-CODEX_MODEL="${AUDIT_PRO_CODEX_MODEL:-gpt-5.5}"
+CODEX_MODEL="${AUDIT_PRO_CODEX_MODEL:-gpt-5.6-sol}"
+CODEX_REASONING_EFFORT="${AUDIT_PRO_CODEX_REASONING_EFFORT:-max}"
 CLAUDE_BIN="${CLAUDE_BIN:-claude}"
 GEMINI_BIN="${GEMINI_BIN:-gemini}"
 RUN_TIMEOUT="${AUDIT_PRO_TIMEOUT:-600}"
@@ -27,19 +28,20 @@ Arguments:
   <target>    File, directory, or description to audit
 
 Options:
-  --light           Quick single-pass audit through Codex/GPT-5.5
+  --light           Quick single-pass audit through Codex/GPT-5.6 Sol
   --profile NAME    Use specific audit profile (default, code, research, config, etc.)
-  --crossmodel      Run 3-lane audit: Claude discovery + Gemini discovery + Codex/GPT-5.5 final authority
+  --crossmodel      Run 3-lane audit: Claude discovery + Gemini discovery + Codex/GPT-5.6 Sol final authority
   --auto-fix        Not implemented in this wrapper; use ralph-audit-loop.sh directly
   --html            Not implemented in this wrapper
   --claude-only     Run Claude external discovery report only
-  --codex-only      Run Codex/GPT-5.5 authority report only
+  --codex-only      Run Codex/GPT-5.6 Sol authority report only
   --gemini-only     Run Gemini external discovery report only
   --use-slash       Legacy flag accepted; portable wrapper still uses prompt mode
   --dry-run         Show resolved target/mode without running
 
 Environment:
-  AUDIT_PRO_CODEX_MODEL  Codex model for authority/reconciliation (default: gpt-5.5)
+  AUDIT_PRO_CODEX_MODEL  Codex model for authority/reconciliation (default: gpt-5.6-sol)
+  AUDIT_PRO_CODEX_REASONING_EFFORT  Reasoning level (default: max)
   CODEX_BIN              Codex CLI binary (default: codex)
   CLAUDE_BIN             Claude CLI binary for external discovery lane
   GEMINI_BIN             Gemini CLI binary for external discovery lane
@@ -127,6 +129,7 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
   echo "Profile:     ${PROFILE}"
   echo "Mode:        ${MODE_REQUEST}"
   echo "Codex model: ${CODEX_MODEL}"
+  echo "Codex reasoning: ${CODEX_REASONING_EFFORT}"
   echo "Flags:       ${FLAGS:-none}"
   test -f "$AUDIT_PRO_ROOT/AUDIT-PRO.md"
   test -f "$AUDIT_PRO_ROOT/commands/audit.md"
@@ -198,6 +201,7 @@ write_failed_report() {
     echo "Profile: ${PROFILE}"
     echo "Mode: ${MODE_REQUEST}"
     echo "Codex model: ${CODEX_MODEL}"
+    echo "Codex reasoning: ${CODEX_REASONING_EFFORT}"
     echo "Reason: ${reason}"
     if [[ -n "$output_file" && -f "$output_file" ]]; then
       echo
@@ -219,6 +223,7 @@ Target: ${TARGET}
 Flags: ${FLAGS:-none}
 Profile: ${PROFILE}
 Authority model: Codex/${CODEX_MODEL}
+Authority reasoning: ${CODEX_REASONING_EFFORT}
 Runtime rule:
 - Codex/${CODEX_MODEL} is the final audit authority for this report.
 - If external discovery findings are supplied, treat them as discovery only; independently verify before including.
@@ -282,6 +287,7 @@ run_codex_authority() {
       --skip-git-repo-check \
       --sandbox read-only \
       --model "$CODEX_MODEL" \
+      -c "model_reasoning_effort=${CODEX_REASONING_EFFORT}" \
       --cd "$workdir" \
       --output-last-message "$report" \
       - < "$tmp_prompt" > "$tmp_log" 2>&1
@@ -290,6 +296,7 @@ run_codex_authority() {
       --skip-git-repo-check \
       --sandbox read-only \
       --model "$CODEX_MODEL" \
+      -c "model_reasoning_effort=${CODEX_REASONING_EFFORT}" \
       --cd "$workdir" \
       --output-last-message "$report" \
       - < "$tmp_prompt" > "$tmp_log" 2>&1
@@ -298,6 +305,7 @@ run_codex_authority() {
       --skip-git-repo-check \
       --sandbox read-only \
       --model "$CODEX_MODEL" \
+      -c "model_reasoning_effort=${CODEX_REASONING_EFFORT}" \
       --cd "$workdir" \
       --output-last-message "$report" \
       - < "$tmp_prompt" > "$tmp_log" 2>&1

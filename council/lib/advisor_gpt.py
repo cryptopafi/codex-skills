@@ -1,8 +1,8 @@
 """
-advisor_gpt.py -- GPT-5.5 advisor lane (Advisor C) for /council skill.
+advisor_gpt.py -- GPT-5.6 Sol advisor lane (Advisor C) for /council skill.
 
 Thin wrapper around _advisor_common.run_advisor().
-Max reasoning config: reasoning={"effort": "xhigh"}, text={"verbosity": "high"}.
+Max reasoning config: reasoning={"effort": "max"}, text={"verbosity": "high"}.
 Uses Responses API endpoint (/v1/responses) via the _use_responses_api internal signal.
 
 The _use_responses_api=True key in max_reasoning_kwargs is an internal signal
@@ -16,12 +16,12 @@ from __future__ import annotations
 from . import _advisor_common
 
 # FIX-H2: expose PROVIDER_KEY for vendor-diversity startup check
-PROVIDER_KEY = "gpt-5.5"
+PROVIDER_KEY = "gpt-5.6-sol"
 
 
 def advise(brief_xml: str, *, task_id: str, depth: str = "standard") -> dict:
     """
-    GPT-5.5 advisor lane (Advisor C).
+    GPT-5.6 Sol advisor lane (Advisor C).
 
     Args:
         brief_xml: Canonical <council_brief> XML from normalize.py.
@@ -32,13 +32,13 @@ def advise(brief_xml: str, *, task_id: str, depth: str = "standard") -> dict:
         Structured advisor dict. See _advisor_common.run_advisor() for full schema.
     """
     return _advisor_common.run_advisor(
-        provider_key="gpt-5.5",
+        provider_key="gpt-5.6-sol",
         advisor_label="C",
         brief_xml=brief_xml,
         task_id=task_id,
         depth=depth,
         max_reasoning_kwargs={
-            "reasoning": {"effort": "xhigh"},
+            "reasoning": {"effort": "max"},
             "text": {"verbosity": "high"},
             "_use_responses_api": True,
         },

@@ -3,7 +3,7 @@ _providers.py -- Shared provider adapters for the /council skill pipeline.
 
 v1.0.3: Anthropic via `claude` CLI subprocess.
 
-OAuth token ([ANTHROPIC_OAUTH_TOKEN]) is subscription-scoped, NOT API-scoped.
+OAuth token (sk-ant-oat01-...) is subscription-scoped, NOT API-scoped.
 Direct use of anthropic.Anthropic(auth_token=...).messages.create() returns
 401. The `claude --print --output-format json --no-session-persistence` CLI
 handles auth internally via macOS keychain — same pattern as codex exec for
@@ -80,11 +80,11 @@ class PermanentProviderError(Exception):
 
 PROVIDER_REGISTRY: dict[str, dict[str, Any]] = {
     "gpt-5.5-nano": {
-        # Legacy key kept for old normalizer tests; routed to full GPT-5.5.
+        # Legacy key kept for old normalizer tests; routed to GPT-5.6 Sol.
         "vendor": "openai",
-        "model_id": "gpt-5.5",
+        "model_id": "gpt-5.6-sol",
         "price_in": 5.00 / 1e6,
-        "price_out": 20.00 / 1e6,
+        "price_out": 30.00 / 1e6,
     },
     "gemini-2.5-flash": {
         "vendor": "google",
@@ -93,20 +93,20 @@ PROVIDER_REGISTRY: dict[str, dict[str, Any]] = {
         "price_out": 1.05 / 1e6,
     },
     # --- Legacy utility aliases kept for older tests/codepaths ---
-    # Runtime support routing must still go through OpenAI/Codex GPT-5.5.
+    # Runtime support routing must still go through OpenAI/Codex GPT-5.6 Sol.
     # Do not point these aliases at Haiku/Sonnet/Gemini unless advisor lanes
     # explicitly require it.
     "sonnet-4-6": {
         "vendor": "openai",
-        "model_id": "gpt-5.5",
+        "model_id": "gpt-5.6-sol",
         "price_in": 5.00 / 1e6,
-        "price_out": 20.00 / 1e6,
+        "price_out": 30.00 / 1e6,
     },
     "haiku-4-5": {
         "vendor": "openai",
-        "model_id": "gpt-5.5",
+        "model_id": "gpt-5.6-sol",
         "price_in": 5.00 / 1e6,
-        "price_out": 20.00 / 1e6,
+        "price_out": 30.00 / 1e6,
     },
     # --- Advisor lane models (Tasks 4-6, max-reasoning) ---
     "gemini-3.1-pro": {
@@ -121,11 +121,11 @@ PROVIDER_REGISTRY: dict[str, dict[str, Any]] = {
         "price_in": 5.00 / 1e6,
         "price_out": 25.00 / 1e6,
     },
-    "gpt-5.5": {
+    "gpt-5.6-sol": {
         "vendor": "openai",
-        "model_id": "gpt-5.5",
+        "model_id": "gpt-5.6-sol",
         "price_in": 5.00 / 1e6,
-        "price_out": 20.00 / 1e6,
+        "price_out": 30.00 / 1e6,
     },
     "ollama-glm-5.2-cloud": {
         "vendor": "ollama",
@@ -154,7 +154,7 @@ def _get_anthropic_client() -> None:
     """
     v1.0.3: returns None — Anthropic SDK no longer used for API calls.
 
-    OAuth token ([ANTHROPIC_OAUTH_TOKEN]) is subscription-scoped, not API-scoped.
+    OAuth token (sk-ant-oat01-...) is subscription-scoped, not API-scoped.
     Direct SDK use returns 401. All Anthropic calls now go through
     _call_claude_subprocess() which uses the `claude` CLI internally.
 
@@ -179,12 +179,12 @@ def _get_openai_client() -> None:
 
     All OpenAI calls use _call_codex_subprocess() so Codex OAuth is the single
     runtime auth surface. This includes support steps (triage, normalize,
-    anonymize, reconcile) and the GPT-5.5 advisor lane.
+    anonymize, reconcile) and the GPT-5.6 Sol advisor lane.
     """
     raise PermanentProviderError(
         "openai",
         "OpenAI SDK path disabled — /council uses `codex exec` subprocess "
-        "for all GPT-5.5 calls via Codex OAuth.",
+        "for all GPT-5.6 Sol calls via Codex OAuth.",
     )
 
 
@@ -455,21 +455,21 @@ def _call_codex_subprocess(
     system: str,
     user: str,
     timeout_s: float = 240.0,
-    reasoning_effort: str = "xhigh",
+    reasoning_effort: str = "high",
     verbosity: str = "high",
 ) -> dict[str, Any]:
     """
-    Call GPT-5.5 via `codex exec` CLI subprocess.
+    Call GPT-5.6 Sol via `codex exec` CLI subprocess.
 
     Auth is handled internally by the CLI reading ~/.codex/auth.json.
     No OPENAI_API_KEY is required.
 
     Args:
-        model:            Model identifier, e.g. "gpt-5.5".
+        model:            Model identifier, e.g. "gpt-5.6-sol".
         system:           System prompt text.
         user:             User message text.
         timeout_s:        Subprocess timeout in seconds.
-        reasoning_effort: Reasoning effort level (xhigh/high/medium/low).
+        reasoning_effort: Reasoning effort level (max/xhigh/high/medium/low).
         verbosity:        Text verbosity level (high/medium/low).
 
     Returns:
@@ -518,8 +518,8 @@ def _call_codex_subprocess(
             "--ephemeral",
             "--skip-git-repo-check",
             "-o", output_file,
-            "-c", f"reasoning.effort={reasoning_effort}",
-            "-c", f"text.verbosity={verbosity}",
+            "-c", f"model_reasoning_effort={reasoning_effort}",
+            "-c", f"model_verbosity={verbosity}",
         ]
 
         with open(prompt_file, encoding="utf-8") as pf_in:
@@ -579,7 +579,7 @@ def _call_openai(
 
     All OpenAI provider calls route through _call_codex_subprocess() using
     Codex OAuth at ~/.codex/auth.json. This is intentional: /council must use
-    GPT-5.5 for every non-advisor support step and for the GPT advisor lane.
+    GPT-5.6 Sol for every non-advisor support step and for the GPT advisor lane.
 
     The _use_responses_api flag is accepted only as a backwards-compatible
     no-op signal from older advisor code.

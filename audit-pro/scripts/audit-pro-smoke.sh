@@ -45,19 +45,19 @@ SANITIZE_INPUT="${TMPDIR:-/tmp}/audit-pro-sanitize-input.txt"
 cat >"$SANITIZE_INPUT" <<'EOF'
 API_KEY=secret-value
 TOKEN=abc12345
-Authorization: Bearer FAKE_BEARER_VALUE_FOR_SANITIZER_TEST
+Authorization: Bearer sk-live-secret123456
 Cookie: sessionid=sensitive-cookie
 x-api-key: header-secret
-PRIVATE_KEY="[BEGIN FAKE PRIVATE KEY BLOCK]"
+PRIVATE_KEY="-----BEGIN PRIVATE KEY-----
 private-body-line
-[END FAKE PRIVATE KEY BLOCK]"
+-----END PRIVATE KEY-----"
 path=/home/pafi/private/file.txt
 key=/home/pafi/.ssh/id_ed25519
 known=/home/pafi/.ssh/known_hosts
 EOF
 "$AUDIT_PRO_ROOT/scripts/sanitize-payload.sh" "$SANITIZE_INPUT" >"${TMPDIR:-/tmp}/audit-pro-sanitize-smoke.txt"
 
-if grep -qE 'secret-value|abc12345|FAKE_BEARER_VALUE_FOR_SANITIZER_TEST|sensitive-cookie|header-secret|private-body-line|BEGIN FAKE PRIVATE KEY|END FAKE PRIVATE KEY|id_ed25519|known_hosts' "${TMPDIR:-/tmp}/audit-pro-sanitize-smoke.txt"; then
+if grep -qE 'secret-value|abc12345|sk-live-secret123456|sensitive-cookie|header-secret|private-body-line|BEGIN PRIVATE KEY|END PRIVATE KEY|id_ed25519|known_hosts' "${TMPDIR:-/tmp}/audit-pro-sanitize-smoke.txt"; then
   echo "sanitize failed to redact secret or ssh path shape" >&2
   exit 1
 fi
@@ -71,8 +71,12 @@ if ! grep -q 'Mode:[[:space:]]*codex' "${TMPDIR:-/tmp}/audit-pro-dry-run.txt"; t
   echo "audit-pro dry-run did not default to codex mode" >&2
   exit 1
 fi
-if ! grep -q 'Codex model:[[:space:]]*gpt-5.5' "${TMPDIR:-/tmp}/audit-pro-dry-run.txt"; then
-  echo "audit-pro dry-run did not default to gpt-5.5" >&2
+if ! grep -q 'Codex model:[[:space:]]*gpt-5.6-sol' "${TMPDIR:-/tmp}/audit-pro-dry-run.txt"; then
+  echo "audit-pro dry-run did not default to gpt-5.6-sol" >&2
+  exit 1
+fi
+if ! grep -q 'Codex reasoning:[[:space:]]*max' "${TMPDIR:-/tmp}/audit-pro-dry-run.txt"; then
+  echo "audit-pro dry-run did not default to max reasoning" >&2
   exit 1
 fi
 if grep -q '/audit ' "${TMPDIR:-/tmp}/audit-pro-dry-run.txt"; then

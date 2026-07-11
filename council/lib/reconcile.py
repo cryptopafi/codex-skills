@@ -880,7 +880,7 @@ def reconcile(
                 call_user,
                 max_tokens=8192,
                 temperature=0.2,
-                reasoning={"effort": "high"},
+                reasoning={"effort": "max"},
                 text={"verbosity": "high"},
             )
             text = response.get("text", "")
@@ -979,7 +979,7 @@ def reconcile(
                     retry_user,
                     max_tokens=8192,
                     temperature=0.2,
-                    reasoning={"effort": "high"},
+                    reasoning={"effort": "max"},
                     text={"verbosity": "high"},
                 )
                 text2 = response2.get("text", "")
@@ -1094,7 +1094,7 @@ def reconcile(
                 split_retry_user,
                 max_tokens=8192,
                 temperature=0.2,
-                reasoning={"effort": "high"},
+                reasoning={"effort": "max"},
                 text={"verbosity": "high"},
             )
             text_split = response_split.get("text", "")

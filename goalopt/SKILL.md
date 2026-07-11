@@ -1,6 +1,9 @@
 ---
 name: goalopt
 description: Optimize a rough objective into a precise completion contract, then create a native Codex goal from it. Use when Pafi says /goalopt, goalopt, optimize this goal, or asks to turn a vague task into an autonomous Codex goal with clear verification, constraints, boundaries, and stop conditions. Ported from the Hermes /goalopt plugin behavior, not from the NexusOS dispatch adapter.
+metadata:
+  model: gpt-5.6-sol
+  reasoning_effort: high
 ---
 
 # Goalopt
