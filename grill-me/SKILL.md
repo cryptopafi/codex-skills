@@ -3,6 +3,8 @@ name: grill-me
 description: "Interview the user relentlessly about a plan, design, or decision until reaching shared understanding. Resolves each branch of the decision tree one-by-one, providing recommended answers. Use when user says '/grill-me', 'grill me', 'stress-test this plan', 'challenge my design', 'interview me about this', or wants to validate a decision before implementation."
 metadata:
   argument-hint: "[topic or plan to grill]"
+  model: gpt-5.6-sol
+  reasoning_effort: high
   version: "1.1.0"
 ---
 

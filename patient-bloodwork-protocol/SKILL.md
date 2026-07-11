@@ -4,7 +4,8 @@ description: "End-to-end patient bloodwork → Bachmeyer peptide/supplement prot
 allowed-tools: [Read, Write, Edit, Bash, Agent, Glob, Grep]
 metadata:
   argument-hint: "<patient-name-or-slug> [--source <folder>] [--version vN] [--add <peptide,...>] [--hold <peptide,...>]"
-  model: claude-opus-4-8
+  model: gpt-5.6-sol
+  reasoning_effort: max
 ---
 
 # Patient Bloodwork → Bachmeyer Protocol → Published Report

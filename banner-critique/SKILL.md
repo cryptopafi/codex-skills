@@ -1,9 +1,10 @@
 ---
 name: banner-critique
-description: "Vision-based design critique for banners, creatives, or any rendered visual. Use AFTER any banner production step and BEFORE showing the user. Reads the image via Claude vision and scores it on 5 axes (readability, hierarchy, depth, brand fit, professional polish), returns top 3 issues + 3 specific fixes + PASS/REVIEW/FAIL verdict. Use when user says '/banner-critique', 'critique this banner', 'rate this design', or as a self-check gate before delivery. ANTI-PATTERN: do not use for code review (use code-review), text review (use audit-pro), or non-visual outputs."
+description: "Vision-based design critique for banners, creatives, or any rendered visual. Use AFTER any banner production step and BEFORE showing the user. Reads the image through Codex vision and scores it on 5 axes (readability, hierarchy, depth, brand fit, professional polish), returns top 3 issues + 3 specific fixes + PASS/REVIEW/FAIL verdict. Use when user says '/banner-critique', 'critique this banner', 'rate this design', or as a self-check gate before delivery. ANTI-PATTERN: do not use for code review (use code-review), text review (use audit-pro), or non-visual outputs."
 metadata:
   argument-hint: "<image_path> [--brand <code>] [--target-size <WxH>] [--reference <path>]"
-  model: claude-sonnet-4-6[1m]
+  model: gpt-5.6-sol
+  reasoning_effort: high
   version: "1.0.0"
 ---
 
@@ -34,7 +35,7 @@ ANTI-PATTERN — do NOT use for:
 
 ## Method
 
-1. Read the image via the `Read` tool (Claude vision reads PNG/JPG inline).
+1. Read the image with the runtime image-viewing tool (`view_image` in Codex).
 2. If `--brand` is provided, also read:
    - `~/.nexus/projects/smsads/casino-rewards/recon/lp-style/{brand}-{lang_geo}.md` for palette + voice baseline
 3. If `--reference` is provided, read each ref image and prepare comparative judgment.
@@ -125,7 +126,7 @@ NEXT STEP RECOMMENDATION:
 
 ## Constraints
 
-- Use Claude vision via the `Read` tool — no external API.
+- Use Codex vision through the runtime image-viewing tool — no external API.
 - Always score all 5 axes (use 3 as placeholder for unmeasured with explanation).
 - Never lie to the user — if the banner is amateur, score it 2/5 honestly. Iter-02 in casino-rewards is the cautionary tale.
 - For brand-fit, read the actual LP-style ref file; don't guess colors from memory.

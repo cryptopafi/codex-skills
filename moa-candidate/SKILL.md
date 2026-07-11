@@ -2,6 +2,8 @@
 name: moa-candidate
 description: Use when Pafi asks for “MoA candidate mode”, “MoA/council QA”, “compare default vs council vs MoA”, “is this worth MoA?”, or when a request affects Hermes routing, profile/SOUL/skill policy, architecture, sensitive final QA, RUO/Supabase safety, OpenClaw retirement, or high-stakes strategy. This skill classifies whether MoA-style synthesis or a council critique pattern is worth the cost and returns a decision packet. It does not enable live MoA routing by itself.
 metadata:
+  model: gpt-5.6-sol
+  reasoning_effort: high
   triggers:
     - moa candidate
     - MoA candidate mode
@@ -141,7 +143,7 @@ Public benchmark claims about MoA are contextual market intel and non-evidence f
 
 Promotion requires local evals comparing:
 
-1. single `gpt-5.5`
+1. single `gpt-5.6-sol`
 2. council critique pattern where relevant (`/llm-council` only when available)
 3. MoA route if/when available
 

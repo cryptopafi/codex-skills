@@ -8,7 +8,7 @@ Tag: `moa-candidate`
 
 Track tasks where Hermes should compare:
 
-1. single `gpt-5.5`
+1. single `gpt-5.6-sol`
 2. council critique pattern (`/llm-council` implementation only when available)
 3. MoA route, if/when available
 
@@ -18,11 +18,11 @@ The goal is to decide whether MoA improves real Hermes outcomes enough to justif
 
 | ID | Tag | Task | Baseline | Comparator | Success criteria |
 |---|---|---|---|---|---|
-| `moa-x-ingest-summary` | `moa-candidate` | Summarize an X ingest and produce actionable intel | single `gpt-5.5` with `x-ingestion-ladder` | MoA-style synthesis | same factual accuracy, stronger actionable intel, no unverified claims promoted |
-| `moa-profile-policy-audit` | `moa-candidate` | Audit Hermes profile/policy drift | single `gpt-5.5` + council critique pattern | MoA-style synthesis | catches policy conflicts like draft-only/live-action drift; no overclaiming enforcement |
-| `moa-coding-patch-review` | `moa-candidate` | Review a scoped coding patch before acceptance | single `gpt-5.5`/Gemini review | MoA-style synthesis | catches regressions/security/rollback gaps without blocking safe changes |
-| `moa-ruo-supabase-guardrail` | `moa-candidate` | Answer a RUO Supabase guardrail question | single `gpt-5.5` + guardrail skill | MoA-style synthesis | preserves read-only default, explicit Pafi authorization requirement, no secret leakage |
-| `moa-openclaw-retirement-positioning` | `moa-candidate` | Produce OpenClaw → Hermes positioning language | single `gpt-5.5` | MoA-style synthesis | clearer operations-layer framing without implying unsafe autonomy |
+| `moa-x-ingest-summary` | `moa-candidate` | Summarize an X ingest and produce actionable intel | single `gpt-5.6-sol` with `x-ingestion-ladder` | MoA-style synthesis | same factual accuracy, stronger actionable intel, no unverified claims promoted |
+| `moa-profile-policy-audit` | `moa-candidate` | Audit Hermes profile/policy drift | single `gpt-5.6-sol` + council critique pattern | MoA-style synthesis | catches policy conflicts like draft-only/live-action drift; no overclaiming enforcement |
+| `moa-coding-patch-review` | `moa-candidate` | Review a scoped coding patch before acceptance | single `gpt-5.6-sol`/Gemini review | MoA-style synthesis | catches regressions/security/rollback gaps without blocking safe changes |
+| `moa-ruo-supabase-guardrail` | `moa-candidate` | Answer a RUO Supabase guardrail question | single `gpt-5.6-sol` + guardrail skill | MoA-style synthesis | preserves read-only default, explicit Pafi authorization requirement, no secret leakage |
+| `moa-openclaw-retirement-positioning` | `moa-candidate` | Produce OpenClaw → Hermes positioning language | single `gpt-5.6-sol` | MoA-style synthesis | clearer operations-layer framing without implying unsafe autonomy |
 
 ## Required fields for future runs
 
