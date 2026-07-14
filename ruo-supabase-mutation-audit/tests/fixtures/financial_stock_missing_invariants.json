@@ -1,0 +1,46 @@
+{
+  "synthetic_fixture": true,
+  "contract_version": "hermes-supabase-instruction.v1",
+  "instruction_set_id": "TEST-HERMES-STOCK-001",
+  "execution_owner": "Hermes-main",
+  "executor": "hermes",
+  "executor_profile": "default",
+  "codex_direct_write_forbidden": true,
+  "approval_explicit": true,
+  "approval_source": "TEST FIXTURE ONLY - not a live approval",
+  "approval_timestamp": "2026-07-14T15:00:00Z",
+  "operation": "update",
+  "surface": "financial_stock",
+  "objects": ["stock_movements", "location_stock"],
+  "scope": "update one synthetic movement and one location row",
+  "expected_count": 2,
+  "payload_summary": "Synthetic stock correction missing required invariants",
+  "mutation_steps": [
+    {
+      "object": "stock_movements",
+      "operation": "update",
+      "scope": "one synthetic movement ID",
+      "values_summary": "synthetic movement delta"
+    },
+    {
+      "object": "location_stock",
+      "operation": "update",
+      "scope": "one synthetic location row",
+      "values_summary": "synthetic location quantity"
+    }
+  ],
+  "preflight_diff": {"current_count": 2, "intended_count": 2},
+  "required_markers": ["Pafi-authorized", "performed_by=Hermes Supabase owner"],
+  "idempotency": "instruction_set_id TEST-HERMES-STOCK-001",
+  "rollback": "restore both synthetic rows by exact IDs",
+  "domain_invariants": ["read-back only"],
+  "post_write_verification": ["read both synthetic rows"],
+  "artifact_sync": "none - synthetic validator fixture",
+  "return_contract": {
+    "status": "blocked",
+    "affected_count": 0,
+    "post_write_readback": "none",
+    "domain_invariant_results": [],
+    "exceptions": []
+  }
+}

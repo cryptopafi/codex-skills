@@ -1,0 +1,46 @@
+{
+  "synthetic_fixture": true,
+  "contract_version": "hermes-supabase-instruction.v1",
+  "instruction_set_id": "TEST-HERMES-SCHEMA-001",
+  "execution_owner": "Hermes-main",
+  "executor": "hermes",
+  "executor_profile": "default",
+  "codex_direct_write_forbidden": true,
+  "approval_explicit": true,
+  "approval_source": "TEST FIXTURE ONLY - not a live approval",
+  "approval_timestamp": "2026-07-14T15:00:00Z",
+  "operation": "migration",
+  "surface": "schema_config",
+  "objects": ["settings.ruo_test_contract", "audit_log"],
+  "scope": "upsert one synthetic settings contract and one audit record",
+  "expected_count": 2,
+  "payload_summary": "Synthetic schema/config handoff used only for validation",
+  "mutation_steps": [
+    {
+      "object": "settings.ruo_test_contract",
+      "operation": "upsert",
+      "scope": "one synthetic settings key",
+      "values_summary": "synthetic settings contract"
+    },
+    {
+      "object": "audit_log",
+      "operation": "insert",
+      "scope": "one synthetic audit row",
+      "values_summary": "synthetic handoff audit reference"
+    }
+  ],
+  "preflight_diff": {"current_count": 0, "intended_count": 2},
+  "required_markers": ["Pafi-authorized", "performed_by=Hermes Supabase owner"],
+  "idempotency": "instruction_set_id TEST-HERMES-SCHEMA-001",
+  "rollback": "remove only the synthetic setting and audit row by instruction_set_id",
+  "domain_invariants": ["compatibility regression check for settings readers", "no secret values"],
+  "post_write_verification": ["read back both synthetic objects"],
+  "artifact_sync": "none - synthetic validator fixture",
+  "return_contract": {
+    "status": "executed_verified or blocked",
+    "affected_count": 2,
+    "post_write_readback": "redacted evidence",
+    "domain_invariant_results": [],
+    "exceptions": []
+  }
+}

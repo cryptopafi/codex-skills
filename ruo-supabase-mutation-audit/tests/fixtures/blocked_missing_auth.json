@@ -1,0 +1,37 @@
+{
+  "synthetic_fixture": true,
+  "contract_version": "hermes-supabase-instruction.v1",
+  "instruction_set_id": "TEST-MISSING-AUTH-001",
+  "execution_owner": "Hermes-main",
+  "executor": "hermes",
+  "executor_profile": "default",
+  "codex_direct_write_forbidden": true,
+  "operation": "insert",
+  "surface": "data_row",
+  "objects": ["expenses"],
+  "scope": "one synthetic row",
+  "expected_count": 1,
+  "payload_summary": "Synthetic missing-approval test",
+  "mutation_steps": [
+    {
+      "object": "expenses",
+      "operation": "insert",
+      "scope": "one synthetic row",
+      "values_summary": "synthetic fixture"
+    }
+  ],
+  "preflight_diff": {"current_count": 0, "intended_count": 1},
+  "required_markers": ["Pafi-authorized", "performed_by=Hermes Supabase owner"],
+  "idempotency": "synthetic unique reference",
+  "rollback": "delete exact synthetic reference",
+  "domain_invariants": ["no stock impact"],
+  "post_write_verification": ["read exact synthetic reference"],
+  "artifact_sync": "none - synthetic validator fixture",
+  "return_contract": {
+    "status": "blocked",
+    "affected_count": 0,
+    "post_write_readback": "none",
+    "domain_invariant_results": [],
+    "exceptions": []
+  }
+}

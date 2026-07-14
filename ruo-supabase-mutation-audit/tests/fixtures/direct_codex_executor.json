@@ -1,0 +1,40 @@
+{
+  "synthetic_fixture": true,
+  "contract_version": "hermes-supabase-instruction.v1",
+  "instruction_set_id": "TEST-DIRECT-CODEX-001",
+  "execution_owner": "Hermes-main",
+  "executor": "codex",
+  "executor_profile": "default",
+  "codex_direct_write_forbidden": false,
+  "approval_explicit": true,
+  "approval_source": "TEST FIXTURE ONLY - not a live approval",
+  "approval_timestamp": "2026-07-14T15:00:00Z",
+  "operation": "update",
+  "surface": "data_row",
+  "objects": ["orders"],
+  "scope": "one synthetic order ID",
+  "expected_count": 1,
+  "payload_summary": "Synthetic direct-Codex executor rejection",
+  "mutation_steps": [
+    {
+      "object": "orders",
+      "operation": "update",
+      "scope": "one synthetic order ID",
+      "values_summary": "synthetic display-name change"
+    }
+  ],
+  "preflight_diff": {"current_count": 1, "intended_count": 1},
+  "required_markers": ["Pafi-authorized", "performed_by=Hermes Supabase owner"],
+  "idempotency": "instruction_set_id TEST-DIRECT-CODEX-001",
+  "rollback": "restore the synthetic prior value by exact order ID",
+  "domain_invariants": ["no payment impact"],
+  "post_write_verification": ["read the exact synthetic order"],
+  "artifact_sync": "none - synthetic validator fixture",
+  "return_contract": {
+    "status": "blocked",
+    "affected_count": 0,
+    "post_write_readback": "none",
+    "domain_invariant_results": [],
+    "exceptions": []
+  }
+}

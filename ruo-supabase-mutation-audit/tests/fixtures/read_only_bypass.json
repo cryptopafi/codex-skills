@@ -1,0 +1,8 @@
+{
+  "mode": "read_only",
+  "operation": "read_only",
+  "surface": "schema_inspection",
+  "objects": ["information_schema.tables"],
+  "scope": "inspect table names only",
+  "payload_summary": "No Supabase write is proposed; synthetic read-only fixture"
+}

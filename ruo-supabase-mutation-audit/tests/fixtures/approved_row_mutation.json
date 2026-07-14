@@ -1,0 +1,40 @@
+{
+  "synthetic_fixture": true,
+  "contract_version": "hermes-supabase-instruction.v1",
+  "instruction_set_id": "TEST-HERMES-ROW-001",
+  "execution_owner": "Hermes-main",
+  "executor": "hermes",
+  "executor_profile": "default",
+  "codex_direct_write_forbidden": true,
+  "approval_explicit": true,
+  "approval_source": "TEST FIXTURE ONLY - not a live approval",
+  "approval_timestamp": "2026-07-14T15:00:00Z",
+  "operation": "insert",
+  "surface": "data_row",
+  "objects": ["expenses"],
+  "scope": "insert exactly one synthetic row with reference TEST-HERMES-ROW-001",
+  "expected_count": 1,
+  "payload_summary": "Synthetic insert used only to validate the handoff contract",
+  "mutation_steps": [
+    {
+      "object": "expenses",
+      "operation": "insert",
+      "scope": "reference equals TEST-HERMES-ROW-001",
+      "values_summary": "one synthetic expense row"
+    }
+  ],
+  "preflight_diff": {"current_count": 0, "intended_count": 1},
+  "required_markers": ["Pafi-authorized", "performed_by=Hermes Supabase owner"],
+  "idempotency": "reject if reference TEST-HERMES-ROW-001 already exists",
+  "rollback": "delete only the exact synthetic reference if Hermes verification fails",
+  "domain_invariants": ["no stock impact", "no customer payment impact"],
+  "post_write_verification": ["read back the exact reference", "expect one row"],
+  "artifact_sync": "none - synthetic validator fixture",
+  "return_contract": {
+    "status": "executed_verified or blocked",
+    "affected_count": 1,
+    "post_write_readback": "redacted evidence",
+    "domain_invariant_results": [],
+    "exceptions": []
+  }
+}
