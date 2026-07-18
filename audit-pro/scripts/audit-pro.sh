@@ -284,6 +284,7 @@ Runtime rule:
 - If external discovery findings are supplied, treat them as discovery only; independently verify before including.
 - Do not print secrets. Redact credentials, auth payloads, tokens, and personal access material.
 - If the target is a directory, audit artifact structure and execution path, not every byte exhaustively.
+- The wrapper persists your final response at the report path; do not claim report persistence was skipped.
 
 Report requirements:
 - Start with: ## EXECUTIVE SUMMARY
@@ -480,6 +481,12 @@ case "$MODE_REQUEST" in
     fi
     FILES="$(resolve_external_files "$TARGET")"
     EXTERNAL_CONTEXT="$(mktemp "${TMPDIR:-/tmp}/audit-pro-external.XXXXXX")"
+    cleanup_external_context() {
+      if [[ -n "${EXTERNAL_CONTEXT:-}" && -f "$EXTERNAL_CONTEXT" ]]; then
+        rm -f -- "$EXTERNAL_CONTEXT"
+      fi
+    }
+    trap cleanup_external_context EXIT
     RESULT_FILES=()
     echo "🔍 AUDIT-PRO v${VERSION}"
     echo "   Target: ${TARGET}"
@@ -508,7 +515,8 @@ case "$MODE_REQUEST" in
     fi
 
     run_codex_authority "$REPORT" "$FAILED_REPORT" "$EXTERNAL_CONTEXT"
-    rm -f "$EXTERNAL_CONTEXT"
+    cleanup_external_context
+    trap - EXIT
     ;;
   *)
     echo "Error: unsupported mode: ${MODE_REQUEST}" >&2
