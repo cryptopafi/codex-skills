@@ -174,9 +174,9 @@ Verifică disponibilitatea modelelor înainte de dispatch. Codex CLI (`codex --v
 | Claude CLI Opus 4.8 | GLM 5.2 | Codex authority | Acțiune |
 |---------|--------|------|---------|
 | ✅ | ✅ | ✅ | Full 3-auditor triangle, proceed |
-| ❌ | ✅ | ✅ | 2-auditor: Codex + GLM 5.2 |
-| ✅ | ❌ | ✅ | 2-auditor: Codex + Claude CLI Opus 4.8 |
-| ❌ | ❌ | ✅ | Codex solo, log WARNING |
+| ❌ | ✅ | ✅ | Cross-model FAIL-CLOSED; write `.failed.md` (explicit `--codex-only` is a separate invocation) |
+| ✅ | ❌ | ✅ | Cross-model FAIL-CLOSED; write `.failed.md` (explicit `--codex-only` is a separate invocation) |
+| ❌ | ❌ | ✅ | Cross-model FAIL-CLOSED; write `.failed.md` |
 | any | any | ❌ | ABORT — external discovery cannot replace final authority; write `.failed.md` |
 
 **ENFORCEMENT (HARD — no exceptions):**
@@ -197,7 +197,7 @@ Rulează `scripts/sanitize-payload.sh` pe toate fișierele target:
 - Replace `$HOME` și `/Users/pafi` cu `~`
 - Replace toate path-urile absolute cu versiuni relative unde posibil
 
-**Failure handling:** Dacă sanitize eșuează (exit non-zero) → abort external dispatch → fallback Codex-only → log warning în output. Nu trimite niciun payload nesanitizat.
+**Failure handling:** Dacă sanitize eșuează (exit non-zero) → cross-model FAIL-CLOSED cu `.failed.md`. Nu trimite niciun payload nesanitizat; un eventual `--codex-only` este o invocare separată.
 
 #### External Model Context Header
 
@@ -594,9 +594,9 @@ Profilele care referențiază aceste DSE-uri folosesc NPLF standard până la de
 | Claude CLI Opus 4.8 | GLM 5.2 | Codex authority | Acțiune |
 |---------|--------|------|---------|
 | ✅ | ✅ | ✅ | Full cross-model — triangle complet |
-| ❌ | ✅ | ✅ | 2-auditor: GLM 5.2 + Codex |
-| ✅ | ❌ | ✅ | 2-auditor: Claude CLI Opus 4.8 + Codex |
-| ❌ | ❌ | ✅ | Codex solo — log WARNING în output |
+| ❌ | ✅ | ✅ | Cross-model FAIL-CLOSED; write `.failed.md` |
+| ✅ | ❌ | ✅ | Cross-model FAIL-CLOSED; write `.failed.md` |
+| ❌ | ❌ | ✅ | Cross-model FAIL-CLOSED; write `.failed.md` |
 | any | any | ❌ | **ABORT** cu `[DEGRADED-ABORT]`; discovery lanes cannot issue a final verdict |
 
 **Notă DEGRADED:** Claude și GLM pot furniza doar discovery findings. Dacă autoritatea Codex lipsește sau expiră, wrapper-ul scrie `.failed.md` și verdictul final rămâne DEFERRED.
@@ -629,7 +629,7 @@ Lista explicită de acțiuni interzise. IDs canonice: AP-001 = item 1, AP-002 = 
 |---|-------------|----------|------------|-----|
 | FM-1 | Stale state file după crash mid-loop — loop re-pornit pe state expirat | La build | State file fără timestamp sau max_age | `started_at` + `max_age_minutes` check la Step 12. Reset dacă expirat. |
 | FM-2 | Agent failure cascade (≥3 agenți fail simultan) → audit complet invalid | La build | Fără recovery individual per agent | Retry 1x + SKIPPED marker + `[PARTIAL-AUDIT]` flag + CONDITIONAL cap la ≥3 SKIPPED |
-| FM-3 | Sanitize failure → secrets ajung la model extern | La build | Sanitize fără fallback — blocat tot auditul | Sanitize fail → abort external dispatch → Codex-only fallback with warning |
+| FM-3 | Sanitize failure → secrets ajung la model extern | La build | Dispatch continued after sanitizer error | Sanitize fail → cross-model FAIL-CLOSED; no external payload is sent |
 | FM-4 | Score inflation — modele externe dau score mai mare decât Codex | La build | External score treated as authoritative | Codex este singurul cu autoritate de verdict. External findings = seed, nu verdict. |
 | FM-5 | Lock contention — două instanțe de audit pe același target simultan | La build | Fără PID lock | PID lock file pe `{sha256(target_path)}.lock` în `${AUDIT_PRO_LOCK_DIR:-${TMPDIR:-/tmp}/audit-pro}`. **Status**: ✅ Implemented v1.1 — `acquire_lock()` in ralph-audit-loop.sh checks PID alive, cleans stale locks, trap releases on exit. |
 | FM-6 | Confidence pass produce findings noi deghizate ca scoring | La runtime | Rolul pass-ului nedefinit clar | Enforcement: Codex validează că pass-ul doar scorează findings existente. |

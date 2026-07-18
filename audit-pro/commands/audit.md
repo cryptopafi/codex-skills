@@ -18,7 +18,7 @@ Arguments are passed as `$ARGUMENTS`. Parse them:
 |----------|--------|--------|
 | `<target>` | path, dir, or keyword | Primary subject to audit |
 | `--profile <name>` | name without extension | Load `$AUDIT_PRO_ROOT/profiles/<name>.local.md` |
-| `--codex-only` | flag | Codex/GPT-5.6 Sol authority path only. This is the default for normal and `--light` audits. |
+| `--codex-only` | flag | Force Codex/GPT-5.6 Sol authority path only. Without an explicit mode, small targets use Codex-only while directories, shell/security/architecture/plan targets, and files with ≥300 lines auto-route cross-model. |
 | `--crossmodel` | flag | Three-lane audit: Claude discovery + GLM 5.2 discovery + Codex/GPT-5.6 Sol final reconciliation. Fails closed if any required lane is unavailable. |
 | `--claude-only` | flag | External Claude discovery report only; no final verdict authority unless later reconciled by Codex. |
 | `--glm-only` | flag | External GLM 5.2 discovery report only; no final verdict authority unless later reconciled by Codex. |
@@ -56,7 +56,7 @@ Follow §2 Steps 1–12 in `AUDIT-PRO.md` exactly. The routing summary:
 When `--crossmodel` is specified:
 
 1. Sanitize payload via `$AUDIT_PRO_ROOT/scripts/sanitize-payload.sh` before external dispatch where applicable.
-2. Dispatch (parallel when both available):
+2. Dispatch sequentially:
    - **Claude CLI Opus 4.8**: `bash $AUDIT_PRO_ROOT/scripts/claude-opus-audit-dispatch.sh --files "..." --tier STANDARD --timeout 300`
    - **GLM 5.2**: `bash $AUDIT_PRO_ROOT/scripts/glm-audit-dispatch.sh --files "..." --tier STANDARD --timeout 300`
    Both scripts handle their own auth checks, retries with exponential backoff, and output validation. If either fails, the cross-model audit fails closed with a `.failed.md` report.

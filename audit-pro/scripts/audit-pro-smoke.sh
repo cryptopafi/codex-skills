@@ -87,6 +87,12 @@ if grep -q '/audit ' "${TMPDIR:-/tmp}/audit-pro-dry-run.txt"; then
   exit 1
 fi
 
+"$AUDIT_PRO_ROOT/scripts/audit-pro.sh" "$AUDIT_PRO_ROOT/scripts/model-availability.sh" --dry-run >"${TMPDIR:-/tmp}/audit-pro-auto-route.txt"
+if ! grep -q 'Mode:[[:space:]]*crossmodel' "${TMPDIR:-/tmp}/audit-pro-auto-route.txt"; then
+  echo "bash target did not auto-route to crossmodel" >&2
+  exit 1
+fi
+
 "$AUDIT_PRO_ROOT/scripts/audit-pro.sh" "$AUDIT_PRO_ROOT/SKILL.md" --glm-only --dry-run >"${TMPDIR:-/tmp}/audit-pro-glm-dry-run.txt"
 if ! grep -q 'Mode:[[:space:]]*glm' "${TMPDIR:-/tmp}/audit-pro-glm-dry-run.txt"; then
   echo "audit-pro --glm-only did not select GLM mode" >&2

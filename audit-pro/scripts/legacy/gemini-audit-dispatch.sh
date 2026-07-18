@@ -4,7 +4,7 @@ export PATH="/opt/homebrew/bin:${PATH}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 AUDIT_PRO_ROOT="${AUDIT_PRO_ROOT:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 
-# gemini-audit-dispatch.sh v1.0.0 — Direct Gemini audit via gemini CLI stdin pipe
+# RETIRED: gemini-audit-dispatch.sh v1.0.0 — historical Gemini audit lineage only
 # Part of AUDIT-PRO plugin. Cross-model dispatch for Gemini leg.
 # Usage: gemini-audit-dispatch.sh --preflight
 #        gemini-audit-dispatch.sh --files "f1,f2" --tier STANDARD [--timeout 300]

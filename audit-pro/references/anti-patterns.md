@@ -7,21 +7,21 @@ Agents must include a "Do NOT" section with at least 3 items from this list in t
 
 ---
 
-## AP-001 — Sonnet Produces Findings or Verdicts
+## AP-001 — Confidence or Fix Lane Produces Findings or Verdicts
 
 **Name**: `sonnet-finding-authority`
 
-**Rule**: NEVER let Sonnet produce findings or verdicts.
+**Rule**: NEVER let a confidence-scoring or fix-only pass create findings or the final verdict.
 
-**Why**: Sonnet misses critical bugs that Opus catches. Historical evidence: schema mismatch in `liked-ingestion.py` optional knowledge-store audit — Sonnet gave PASS, Opus found the critical mismatch. The entire audit infrastructure loses credibility if Sonnet-sourced findings affect verdicts.
+**Why**: A secondary pass has a narrow contract and lacks authority to expand the finding set or decide acceptance. Mixing roles makes provenance and verdict ownership unverifiable.
 
 **What happens if violated**: Findings may be incomplete, verdicts inflated (false PASS). A production system may be approved with undetected critical issues.
 
-**How to detect violation**: Check finding `source` field in JSON output — any finding with `"source": "sonnet"` that is not confidence-scorer output is a violation. Check which agent produced the EXECUTIVE SUMMARY — if it is not an Opus agent, violation.
+**How to detect violation**: Compare findings before and after confidence scoring. Any new finding, severity mutation, or final verdict produced outside the Codex authority pass is a violation.
 
-**Correct behavior**: Sonnet operates in TWO roles only: (1) confidence-scorer — scores confidence on Opus-produced findings, output requires Opus confirmation before affecting verdict; (2) fix lane in Ralph loop — applies mechanical fixes, never audits, never produces findings.
+**Correct behavior**: The Codex confidence pass only scores existing findings. An authorized fix lane may apply bounded fixes, but Codex re-audits and owns all final findings and the verdict.
 
-**DEGRADED mode clarification (§8 AP-001 compliance):** When Opus is unavailable (DEGRADED mode per §8 fallback chain), Sonnet does NOT substitute as auditor. Sonnet's role is limited to data collection only (reading files, extracting structure). The audit verdict is DEFERRED until Opus is available. If Opus is unavailable for >1h, the audit ABORTs with `[DEGRADED-ABORT]` flag — no partial verdict is issued. This is a deliberate design decision: a partial Sonnet verdict is worse than no verdict, because it may mislead Pafi into approving a system that Opus would have flagged.
+**DEGRADED clarification:** If Codex final authority is unavailable or times out, discovery lanes do not substitute. The wrapper writes a failed report and issues no final verdict.
 
 ---
 
@@ -37,7 +37,7 @@ Agents must include a "Do NOT" section with at least 3 items from this list in t
 
 **How to detect violation**: Check if every finding in the report has a `confidence` field ≥ the profile's `confidence_threshold`. If findings without confidence scores appear, or if findings below threshold appear in the report body, the confidence pass was skipped.
 
-**Correct behavior**: confidence-scorer (Sonnet) scores all findings after Opus agents complete. findings < threshold are moved to `suppressed_findings` in metadata, not reported. Count is included in executive summary.
+**Correct behavior**: Codex runs an internal confidence pass after collecting findings. Findings below threshold move to `suppressed_findings` metadata and do not appear in the main report.
 
 ---
 
@@ -99,9 +99,9 @@ Agents must include a "Do NOT" section with at least 3 items from this list in t
 
 **What happens if violated**: Secrets in the audit target (e.g., a `.env` file, a config with inline API keys) get sent to OpenAI or Google infrastructure. This is a SEC-H-001 violation.
 
-**How to detect violation**: Check `sanitize-payload.sh` execution log in Step 6. If `[SANITIZE-SKIP]` appears without a valid reason, or if cross-model dispatch happens before sanitize output is confirmed, violation. If sanitize fails and cross-model still proceeds (instead of falling back to Opus-solo), violation.
+**How to detect violation**: Check `sanitize-payload.sh` execution in Step 6. If cross-model dispatch happens before sanitized output is confirmed, or continues after sanitization fails, it is a violation.
 
-**Correct behavior**: `sanitize-payload.sh` runs → strips secrets → outputs sanitized payload. If sanitize fails → abort cross-model dispatch → fallback to Opus-solo mode → log `[SANITIZE-FAILED: cross-model aborted, Opus-solo mode]`.
+**Correct behavior**: `sanitize-payload.sh` runs → strips secrets → outputs sanitized payload. If sanitize fails, cross-model mode fails closed and writes a `.failed.md` report; an explicit later `--codex-only` invocation is a separate user/runtime decision.
 
 ---
 
@@ -129,11 +129,11 @@ Agents must include a "Do NOT" section with at least 3 items from this list in t
 
 **Why**: Code fixes can introduce regressions, change intended behavior, or create new security issues. Unlike document fixes (update a reference, correct a path), code fixes have execution consequences. Design decision D3: "Manual+confirm on code, auto on rest."
 
-**What happens if violated**: Sonnet applies a "fix" to a bash script that changes behavior subtly (e.g., removes a condition that seemed redundant but handled an edge case). The re-audit scores higher because the obvious issue is gone, but a new runtime bug is introduced. Pafi discovers this in production.
+**What happens if violated**: A fix lane changes code semantics without approval, potentially introducing a regression that a later score obscures.
 
 **How to detect violation**: Check `auto_loop` setting in the loaded profile. For code audits, even if `auto_loop: true`, the loop must pause and check for Pafi confirmation flag before applying fixes. If `target_type: code` and loop continues without confirmation check in state file, violation.
 
-**Correct behavior**: Code audit reaches CONDITIONAL/FAIL → loop pauses → outputs finding list → asks Pafi to confirm fixes → Pafi confirms → Sonnet applies fixes → Opus re-audits. Confirmation is recorded in state file.
+**Correct behavior**: Code audit reaches CONDITIONAL/FAIL → loop pauses → outputs finding list → asks Pafi to confirm fixes → the authorized fix lane applies them → Codex re-audits. Confirmation is recorded in state.
 
 ---
 
@@ -143,9 +143,9 @@ Agents must include a "Do NOT" section with at least 3 items from this list in t
 
 **Rule**: NEVER perform DEEP tier audit without external research validation (optional knowledge-store + web search at Pas 5).
 
-**Why**: DEEP tier includes D7 Adequacy and D8 Maintainability. Evaluating adequacy ("does this solve the right problem?") requires external context — what are peers doing? What do best practices say? Opus evaluating D7 from its own knowledge without external search is just "Opus agreeing with itself." This is FORGE-AUDIT FM-1.
+**Why**: DEEP tier includes D7 Adequacy and D8 Maintainability. Evaluating adequacy requires current external context; a model evaluating only from its prior knowledge is circular validation.
 
-**What happens if violated**: D7 gets scored on Opus's prior knowledge, which may be outdated or biased toward the author's architecture choices. A design that seems adequate in isolation may be significantly weaker than current best practices.
+**What happens if violated**: D7 is scored from potentially stale prior knowledge and can overrate an isolated design.
 
 **How to detect violation**: Check audit log for Pas 5 gate VK. One of these must be present before scoring D7/D8:
 - `🔍 [AUDIT-RESEARCH] subject: "X" | cortex: N hits | external: N sources | findings: N`
