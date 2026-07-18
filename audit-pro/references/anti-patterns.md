@@ -97,7 +97,7 @@ Agents must include a "Do NOT" section with at least 3 items from this list in t
 
 **Why**: External models (Claude, GLM 5.2) are outside the local trust boundary. Sending unsanitized payloads risks leaking secrets, personal data, or internal architecture.
 
-**What happens if violated**: Secrets in the audit target (e.g., a `.env` file, a config with inline API keys) get sent to OpenAI or Google infrastructure. This is a SEC-H-001 violation.
+**What happens if violated**: Secrets in the audit target can be sent to an external model provider. This is a SEC-H-001 violation.
 
 **How to detect violation**: Check `sanitize-payload.sh` execution in Step 6. If cross-model dispatch happens before sanitized output is confirmed, or continues after sanitization fails, it is a violation.
 

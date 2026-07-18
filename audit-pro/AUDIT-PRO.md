@@ -180,7 +180,7 @@ Verifică disponibilitatea modelelor înainte de dispatch. Codex CLI (`codex --v
 | any | any | ❌ | ABORT — external discovery cannot replace final authority; write `.failed.md` |
 
 **ENFORCEMENT (HARD — no exceptions):**
-- If `--light` is NOT passed AND model-availability returns FULL_TRIANGLE or 2-auditor → you **MUST** dispatch ALL available external models. Skipping an available model is a **violation**.
+- If `--light` is NOT passed and auto-routing selects cross-model, model availability must return `FULL_TRIANGLE`; otherwise fail closed.
 - If `--light` IS passed → Codex-only is correct, skip external dispatch.
 - If user explicitly passes `--codex-only` → Codex-only is correct.
 - In ALL other cases, dispatch every model that pre-flight reports as available. Log which models were dispatched in the VK.
@@ -651,7 +651,7 @@ Schema standard folosită de toți agenții și în cross-model merge:
   "summary": "What is wrong — one sentence, actionable",
   "fix": "Concrete fix — specific enough to implement without context",
   "confidence": 85,
-  "source": "codex-gpt-5.6-sol|claude-opus-4.8|glm-5.2|sonnet"
+  "source": "codex-gpt-5.6-sol|claude-opus-4.8|glm-5.2"
 }
 ```
 

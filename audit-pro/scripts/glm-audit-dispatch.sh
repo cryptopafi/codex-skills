@@ -98,17 +98,15 @@ secure_temp_file() {
 }
 
 call_ollama() {
-  local header_file curl_rc=0
-  header_file="$(secure_temp_file "${TMPDIR:-/tmp}/glm-audit-header.XXXXXXXXXXXX")"
-  printf 'header = "Authorization: Bearer %s"\n' "$OLLAMA_API_KEY" > "$header_file"
+  local curl_rc=0
   set +e
-  curl -sS --max-time "$3" -o "$2" -w '%{http_code}' --config "$header_file" \
-    "${OLLAMA_CLOUD_BASE_URL%/}/chat/completions" \
-    -H 'Content-Type: application/json' \
-    --data-binary "@$1"
+  printf 'header = "Authorization: Bearer %s"\n' "$OLLAMA_API_KEY" | \
+    curl -sS --max-time "$3" -o "$2" -w '%{http_code}' --config - \
+      "${OLLAMA_CLOUD_BASE_URL%/}/chat/completions" \
+      -H 'Content-Type: application/json' \
+      --data-binary "@$1"
   curl_rc=$?
   set -e
-  unlink "$header_file"
   return "$curl_rc"
 }
 

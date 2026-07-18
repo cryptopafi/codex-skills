@@ -82,7 +82,7 @@ Built-in profiles: `default`, `nexusos`, `openclaw`, `seo`, `compliance`, `code`
 
 ## Ralph Loop Convergence
 
-When a non-code target scores below 3.5 or has critical/high findings, the Stop hook (`hooks/ralph-audit-loop.sh`) blocks session exit and re-injects the audit prompt. Convergence exits when:
+When a non-code target scores below 3.5 or has critical/high findings, the bundled helper (`scripts/ralph-audit-loop.sh`) controls convergence where explicitly invoked. Convergence exits when:
 
 - Score ≥ 3.5 AND 0 critical AND 0 high findings (PASS)
 - Score delta between iterations < 0.1 (plateau)
