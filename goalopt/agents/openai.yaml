@@ -1,0 +1,4 @@
+interface:
+  display_name: "Goal Optimizer"
+  short_description: "Turn rough aims into Codex goals"
+  default_prompt: "Use $goalopt to turn this rough objective into a verifiable Codex goal."

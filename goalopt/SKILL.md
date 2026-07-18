@@ -10,8 +10,8 @@ metadata:
 
 ## Purpose
 
-Use this skill to convert a rough objective into a checkable Codex goal. The Hermes source
-behavior is the model:
+Use this skill to convert a rough objective into a checkable Codex goal. Preserve the
+five-field contract behavior of the Hermes original, while using Codex-native goal tools.
 
 1. Optimize the rough objective into a five-line completion contract.
 2. Fall back to a bare but structured contract if the optimizer is unavailable.
@@ -29,8 +29,9 @@ This is a Codex port of the Hermes plugin:
 - Hermes plugin metadata: `${HERMES_HOME}/plugins/goalopt/plugin.yaml`
 - Hermes behavior: PromptForge optimizer -> contract parser -> `GoalManager.set(...)`
 
-The older NexusOS adapter was archived outside the active skill folder. It is provenance only,
-not part of this skill's runtime behavior.
+The older NexusOS/Claude adapter at `~/.claude/skills/goalopt/SKILL.md` is provenance only.
+It relies on `DISPATCH.md`, `auto-run`, and `quality-gate`, none of which belong in this
+native Codex workflow.
 
 ## Dependencies
 
@@ -41,6 +42,8 @@ Required:
 Optional:
 
 - PromptForge optimizer wrapper at `${NEXUS_HOME:-$HOME/.nexus}/lib/opt-memapo-wrapper.py`.
+  It is not installed on this Mac as of 2026-07-10, so direct contract drafting is the normal
+  local path unless an executor has independently verified that the wrapper is available.
 - `python3` for the optional optimizer wrapper and packaging validation examples.
 - Remote optimizer access through explicitly configured `NEXUS_REMOTE_USER`,
   `NEXUS_REMOTE_HOST`, and `REMOTE_NEXUS_HOME`. Do not assume defaults for exportable use.
@@ -72,7 +75,8 @@ manual readback has been delivered.
 
 1. Normalize the user objective by trimming whitespace. If it is empty, explain the usage:
    `/goalopt <rough objective>`.
-2. Build the structuring prompt below and try the PromptForge optimizer if available.
+2. Build the structuring prompt below. Use the optional PromptForge wrapper only when it is
+   present and its interface has been verified; otherwise draft the contract directly.
 3. Validate the optimizer output. It must have all five fields and no extra preamble.
 4. If optimizer output is missing, invalid, or times out, draft the same five-line contract
    directly from the raw objective. Do not block on optimizer failure.
@@ -83,13 +87,17 @@ manual readback has been delivered.
    the outcome plus the four labeled contract fields.
 8. Start working on the goal immediately unless the user only asked to prepare or review it.
 
-## Optimizer
+## Optional Optimizer
 
-Preferred local optimizer path:
+Optional local optimizer path:
 
 ```bash
 ${NEXUS_HOME:-$HOME/.nexus}/lib/opt-memapo-wrapper.py
 ```
+
+Use this call pattern only after confirming that the installed wrapper accepts `--input` and
+`--output`. Do not install or repair the wrapper as part of `/goalopt`; its absence must take
+the direct-contract fallback path.
 
 Concrete local call pattern:
 
@@ -259,5 +267,7 @@ Keep the report short. Do not mention NexusOS dispatch unless the user asked for
 
 ## Version
 
+- v1.0.1-codex (2026-07-10): Audited the Claude `goalopt` adapter and Codex port; documented
+  the unavailable local optimizer and made direct fallback the normal host behavior.
 - v1.0.0-codex (2026-07-05): Hermes-native Codex port using native goal tools, fallback
   contracts, bounded optional optimizer behavior, smoke checks, and no NexusOS dispatch adapter.
