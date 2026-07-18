@@ -1,9 +1,9 @@
-# AUDIT-PRO v1.3 — Procedură Standard de Operare
+# AUDIT-PRO v1.4 — Procedură Standard de Operare
 
 **Status**: ACTIVE
 **Created**: 2026-03-20
-**Last Updated**: 2026-05-22
-**Version**: 1.3
+**Last Updated**: 2026-07-18
+**Version**: 1.4
 **Rule**: QUAL-H-004 (Verify-Before-Assert)
 **Scope**: Universal audit plugin — 9 audit types, 10 specialized agents, hybrid NPLF scoring, Ralph loop convergence, cross-model dispatch, dual-compat (Claude Code + external runtime).
 **Parent**: FORGE-AUDIT v1.7
@@ -157,8 +157,8 @@ Per-agent rubrics: `references/agent-scoring-rubric.md`.
 | Condiție | Mode | Modele |
 |---------|------|--------|
 | <300 linii + fără bash + fără security | `single` | Codex/GPT-5.6 Sol (`max`) authority |
-| ≥300 linii SAU bash SAU security | `crossmodel` | Claude CLI discovery + Gemini discovery + Codex/GPT-5.6 Sol (`max`) reconciliation |
-| Plans / architecture docs | `crossmodel` | Claude CLI discovery + Gemini discovery + Codex/GPT-5.6 Sol (`max`) reconciliation |
+| ≥300 linii SAU bash SAU security | `crossmodel` | Claude CLI discovery + GLM 5.2 discovery + Codex/GPT-5.6 Sol (`max`) reconciliation |
+| Plans / architecture docs | `crossmodel` | Claude CLI discovery + GLM 5.2 discovery + Codex/GPT-5.6 Sol (`max`) reconciliation |
 | `--codex-only` / `--crossmodel` forced | override | Forțează Codex single-authority sau three-lane cross-model |
 
 Emit VK: `🔍 [AUDIT-PRO] mode: {single|crossmodel} | agents: {list}`
@@ -167,25 +167,24 @@ Emit VK: `🔍 [AUDIT-PRO] mode: {single|crossmodel} | agents: {list}`
 
 ### Step 5: PRE-FLIGHT
 
-Verifică disponibilitatea modelelor înainte de dispatch. Codex CLI (`codex --version`) este obligatoriu pentru audit normal și pentru reconcilierea finală. Claude CLI (`claude --version`) și Gemini CLI (`gemini --version`) sunt obligatorii numai pentru `--crossmodel`; dacă unul lipsește sau eșuează, cross-model audit trebuie să producă raport `.failed.md`, nu să se degradeze silențios la single-model.
+Verifică disponibilitatea modelelor înainte de dispatch. Codex CLI (`codex --version`) este obligatoriu pentru audit normal și pentru reconcilierea finală. Claude CLI (`claude --version`) și preflight-ul Ollama Cloud GLM 5.2 (`glm-audit-dispatch.sh --preflight`) sunt obligatorii numai pentru `--crossmodel`; dacă unul lipsește sau eșuează, cross-model audit trebuie să producă raport `.failed.md`, nu să se degradeze silențios la single-model.
 
 **Decision matrix:**
 
-| Claude CLI Opus 4.8 | Gemini | agent/session | Sonnet | Acțiune |
-|---------|--------|------|--------|---------|
-| ✅ | ✅ | ✅ | ✅ | Full 3-auditor triangle, proceed |
-| ❌ | ✅ | ✅ | ✅ | 2-auditor: agent/session + Gemini |
-| ✅ | ❌ | ✅ | ✅ | 2-auditor: agent/session + Claude CLI Opus 4.8 |
-| ❌ | ❌ | ✅ | ✅ | Opus solo, log WARNING |
-| ❌ | ❌ | ❌ | ✅ | DEGRADED — Sonnet colectează date, verdict DEFERRED (AP-001). >1h → [DEGRADED-ABORT]. Alertă Pafi. |
-| ❌ | ❌ | ❌ | ❌ | ABORT — alertă Pafi, write to pending/ |
+| Claude CLI Opus 4.8 | GLM 5.2 | Codex authority | Acțiune |
+|---------|--------|------|---------|
+| ✅ | ✅ | ✅ | Full 3-auditor triangle, proceed |
+| ❌ | ✅ | ✅ | 2-auditor: Codex + GLM 5.2 |
+| ✅ | ❌ | ✅ | 2-auditor: Codex + Claude CLI Opus 4.8 |
+| ❌ | ❌ | ✅ | Codex solo, log WARNING |
+| any | any | ❌ | ABORT — external discovery cannot replace final authority; write `.failed.md` |
 
 **ENFORCEMENT (HARD — no exceptions):**
 - If `--light` is NOT passed AND model-availability returns FULL_TRIANGLE or 2-auditor → you **MUST** dispatch ALL available external models. Skipping an available model is a **violation**.
-- If `--light` IS passed → Opus-solo is correct, skip external dispatch.
-- If user explicitly passes `--mode opus` → Opus-solo is correct.
+- If `--light` IS passed → Codex-only is correct, skip external dispatch.
+- If user explicitly passes `--codex-only` → Codex-only is correct.
 - In ALL other cases, dispatch every model that pre-flight reports as available. Log which models were dispatched in the VK.
-- **NEVER** silently downgrade from cross-model to Opus-solo when external models are available. If you skip a model, you MUST log the reason (auth fail, timeout, preflight fail) — not "I chose not to".
+- **NEVER** silently downgrade from cross-model to Codex-only when external models are available. If you skip a model, log the technical reason.
 
 ---
 
@@ -198,11 +197,11 @@ Rulează `scripts/sanitize-payload.sh` pe toate fișierele target:
 - Replace `$HOME` și `/Users/pafi` cu `~`
 - Replace toate path-urile absolute cu versiuni relative unde posibil
 
-**Failure handling:** Dacă sanitize eșuează (exit non-zero) → abort cross-model dispatch → fallback Opus-solo → log warning în output. Nu bloca auditul pentru un sanitize eșuat — degradează modul.
+**Failure handling:** Dacă sanitize eșuează (exit non-zero) → abort external dispatch → fallback Codex-only → log warning în output. Nu trimite niciun payload nesanitizat.
 
 #### External Model Context Header
 
-Orice payload trimis unui model extern (Claude CLI Opus 4.8, Gemini) TREBUIE să includă un context header prepended înainte de conținutul sanitizat:
+Orice payload trimis unui model extern (Claude CLI Opus 4.8, GLM 5.2) TREBUIE să includă un context header prepended înainte de conținutul sanitizat:
 
 ```
 --- AUDIT-PRO CONTEXT ---
@@ -212,11 +211,11 @@ Directory structure of files included in this payload:
 DISCLAIMER: You received Tier 1 files only. Paths in plugin.json are relative to the plugin root. Do not flag missing files unless they are referenced within the files you received AND are not marked as optional.
 
 Model roles in this audit system:
-- Opus = authority (audit + verdict). Only Opus produces findings and verdicts.
-- Sonnet = confidence scorer + fix lane (no findings, no verdicts).
-- External models (you) = discovery only. Your findings require Opus confirmation before being included in the final report.
+- Codex/GPT-5.6 Sol = authority (audit + verdict).
+- Internal Codex confidence pass = scoring only; external models remain discovery-only.
+- External models (you) = discovery only. Your findings require Codex confirmation before being included in the final report.
 
-Your task: produce findings in the standard JSON schema only. Do NOT produce a verdict or score. Do NOT reference files not included in this payload.
+Your task: produce the standard JSON schema. Any score/verdict fields are provisional discovery metadata, never the final audit verdict. Do NOT reference files not included in this payload.
 --- END CONTEXT ---
 ```
 
@@ -243,15 +242,15 @@ Lansează agenții selectați. Agenții independenți rulează în paralel; agen
 
 **Cross-model execution sequence:**
 
-**Primary path (agent runtime, v1.3):**
+**Primary path (portable runtime, v1.4):**
 1. Claude CLI Opus 4.8 (via `claude-opus-audit-dispatch.sh`)
-   + Gemini (via `gemini-audit-dispatch.sh`) rulează în paralel → produc findings lists
+   + GLM 5.2 (via `glm-audit-dispatch.sh`) produc findings lists
    - Claude CLI output follows the AUDIT-PRO Finding Item schema directly.
    - `source` → `"claude-opus-4.8"`.
    - in-session reconciler remains the authority for audits; external models are discovery only.
 
 **Fallback path:**
-1. Claude CLI Opus 4.8 (via `claude-opus-audit-dispatch.sh`) + Gemini (via `gemini-audit-dispatch.sh`) rulează one-shot în paralel → produc findings lists
+1. Claude CLI Opus 4.8 (via `claude-opus-audit-dispatch.sh`) + GLM 5.2 (via `glm-audit-dispatch.sh`) rulează one-shot → produc findings lists
 2. Merge: dedup by `file:line + category`
    - Același `file:line + category` → păstrează severity mai mare
    - Același `file:line` + categorii diferite → păstrează ambele
@@ -266,13 +265,13 @@ Lansează agenții selectați. Agenții independenți rulează în paralel; agen
 
 ### Step 8: CONFIDENCE PASS
 
-`confidence-scorer` (Sonnet) primește toate findings produse de agenții Opus și le scorează 0-100.
+`confidence-scorer` este un pass intern al autorității Codex/GPT-5.6 Sol și scorează toate findings 0-100.
 
 **Reguli stricte:**
-- Sonnet NU produce findings noi
-- Sonnet NU modifică severity-ul findings-urilor
-- Sonnet NU produce verdict
-- Sonnet DOAR scorează probabilitatea că un finding e valid
+- Pass-ul de confidence NU produce findings noi
+- Pass-ul de confidence NU modifică severity-ul findings-urilor
+- Modelele externe NU produc verdictul final
+- Pass-ul de confidence DOAR scorează probabilitatea că un finding e valid
 
 **Filtrare:**
 - `confidence < threshold` (default 70, configurable în profil) → finding suprimat din raport
@@ -386,8 +385,8 @@ Verdict thresholds:
 | `[PARTIAL-AUDIT]` | ≥1 agent SKIPPED → [PARTIAL-AUDIT] flag added to verdict. ≥3 agents SKIPPED → verdict capped at CONDITIONAL regardless of score. |
 | `[PORTABILITY-WARNING]` | Orice P-dimension < 2/5 în DSE-COMPAT |
 | `[BP-WARNING]` | best-practices pass_rate < 50% |
-| `[DEGRADED]` | Opus throttled/unavailable — verdict DEFERRED (AP-001 compliant, Sonnet data-collect only) |
-| `[DEGRADED-ABORT]` | Opus indisponibil >1h în modul DEGRADED — auditul s-a încheiat fără verdict. Re-auditează cu Opus. |
+| `[DEGRADED]` | Un discovery lane a eșuat; raportul numește lane-ul lipsă |
+| `[DEGRADED-ABORT]` | Codex final authority indisponibil sau timeout; auditul s-a încheiat fără verdict final |
 | `[DSE-WARNING]` | Orice dimensiune DSE activă < 2.5/5 (medie per DSE). Trigger: oricare din W1-W4, R1-R4, sau P1-P6 sub 2.5. |
 | `[BLOCKER-UNCHECKED]` | Agent care acoperea un per-dimension blocker a fost SKIPPED |
 
@@ -397,16 +396,16 @@ Verdict thresholds:
 
 **Code targets → manual + confirm:**
 1. Prezintă findings, întreabă Pafi "Fix F1? (Y/N)"
-2. Sonnet aplică fix-ul (NICIODATĂ Opus — Opus auditează only)
-3. Opus re-auditează
+2. Fix lane aplică remedierea autorizată
+3. Codex re-auditează
 4. Repeat cu confirmare per finding
 
 **Non-code targets → Ralph auto-loop:**
-1. Opus audit → findings
-2. Sonnet fix → aplică **max 3 findings per iterație** (SOL anti-stuffing: >3 fixes simultane cresc riscul de regresie și contradicții)
+1. Codex audit → findings
+2. Fix lane → aplică **max 3 findings per iterație** (SOL anti-stuffing: >3 fixes simultane cresc riscul de regresie și contradicții)
    - Prioritate: CRITICAL first → HIGH → MEDIUM → LOW
    - Restul se reportează la iterația următoare
-3. Opus re-audit → scor nou
+3. Codex re-audit → scor nou
 4. **Verify-after-fix (SOL P15):** Dacă orice dimensiune a SCĂZUT față de iterația precedentă → revert ultimul fix și raportează conflictul
 5. **Convergence check:**
    - EXIT PASS: combined ≥ 3.5 AND 0 critical AND 0 high
@@ -414,7 +413,7 @@ Verdict thresholds:
    - EXIT max: iteration ≥ max_iterations (default 3)
    - EXIT circular: dacă targetul a fost auditat 3+ ori cu delta < 2 puncte total → marcheaza STABLE, skip 30 zile
 
-**Cross-model:** External one-shot first (Step 7) → then Opus loop (Sonnet fixes).
+**Cross-model:** External one-shot first (Step 7) → then Codex reconciliation/loop.
 
 **State file:** `${AUDIT_PRO_ROOT:-$HOME/.hermes/skills/audit-pro}/state/audit-pro-loop.local.md`
 
@@ -487,7 +486,7 @@ Salvează fiecare audit cu delta față de auditul anterior pe același target.
 - Audit executat fără profile load → violation
 - Finding raportat fără confidence score → violation
 - Verdict emis fără NPLF evidence per dimensiune → violation
-- Sonnet produce findings sau verdicts → violation (HARD)
+- Un model extern produce verdictul final → violation (HARD)
 - Cross-model dispatch fără sanitize step → violation
 - Confidence-scorer mișcă findings sub threshold în raport → violation
 - Auto-fix pe cod fără confirmarea Pafi → violation
@@ -507,7 +506,7 @@ Salvează fiecare audit cu delta față de auditul anterior pe același target.
 - [ ] Confidence pass executat pe toate findings?
 - [ ] Executive summary prezent ca prima secțiune?
 - [ ] Verdict calculat cu formula corectă (nu manual override)?
-- [ ] Sonnet a raportat ZERO findings proprii?
+- [ ] Modelele externe au rămas discovery-only?
 - [ ] optional knowledge-store logging executat sau pending/ scris?
 
 ---
@@ -518,7 +517,7 @@ Salvează fiecare audit cu delta față de auditul anterior pe același target.
 |------|---------------|------------------|---------|
 | FORGE-AUDIT v1.7 | bundled references and `AUDIT-PRO.md` | Required | Parent rubric lineage — sursă NPLF calibration, DSE-WORKFLOW, DSE-RESEARCH |
 | Codex CLI | `codex` CLI binary (PATH), model `${AUDIT_PRO_CODEX_MODEL:-gpt-5.6-sol}`, reasoning `${AUDIT_PRO_CODEX_REASONING_EFFORT:-max}` | Required | Default audit authority and final reconciler — all final findings + verdict |
-| Gemini CLI | `gemini` CLI binary (PATH) | Optional normally; required for `--crossmodel` | External one-shot discovery audit |
+| Ollama Cloud GLM 5.2 | HTTPS endpoint + `OLLAMA_API_KEY` from environment or Keychain | Optional normally; required for `--crossmodel` | External one-shot discovery audit |
 | Claude CLI Opus 4.8 | `claude` CLI binary (PATH), model `${CLAUDE_AUDIT_MODEL:-claude-opus-4-8}` | Optional normally; required for `--crossmodel` | External one-shot discovery audit via `claude-opus-audit-dispatch.sh` |
 | optional knowledge-store API | `${AUDIT_PRO_STORE_URL:-disabled}/api/store` | Optional | Logging audit results when explicitly configured; fallback: `output/pending/` |
 | `profiles/*.local.md` | `profiles/` under this skill | Required | Configurare per-domeniu (default.local.md minimum) |
@@ -526,7 +525,7 @@ Salvează fiecare audit cu delta față de auditul anterior pe același target.
 | `scripts/model-availability.sh` | `scripts/` under this skill | Required | Pre-flight check modele |
 | `scripts/sanitize-payload.sh` | `scripts/` under this skill | Required | Strip secrets înainte de cross-model dispatch |
 | `scripts/claude-opus-audit-dispatch.sh` | `scripts/` under this skill | Optional | Direct Claude CLI Opus 4.8 dispatch via `claude -p`. |
-| `scripts/gemini-audit-dispatch.sh` | `scripts/` under this skill | Optional | Direct Gemini dispatch via `gemini -m gemini-2.5-pro -p -` stdin pipe. |
+| `scripts/glm-audit-dispatch.sh` | `scripts/` under this skill | Optional | Sanitized GLM 5.2 dispatch via Ollama Cloud OpenAI-compatible API. |
 | `scripts/legacy/codex-audit-dispatch.sh` + `scripts/legacy/codex-audit-schema.json` | `scripts/legacy/` under this skill | Optional legacy | Historical Codex/GPT dispatch artifacts retained for backward compatibility only; active runtime path is `scripts/audit-pro.sh` using Codex CLI. |
 | `scripts/ralph-audit-loop.sh` | `scripts/` under this skill | Required | Stop hook pentru loop convergence |
 | `jq` | `brew install jq` (≥1.6) | Required | JSON parsing in ralph-audit-loop.sh (session_id, transcript) |
@@ -592,17 +591,15 @@ Profilele care referențiază aceste DSE-uri folosesc NPLF standard până la de
 
 ## §8 Fallback Chain
 
-| Claude CLI Opus 4.8 | Gemini | agent/session | Sonnet | Acțiune |
-|---------|--------|------|--------|---------|
-| ✅ | ✅ | ✅ | ✅ | Full cross-model — triangle complet |
-| ❌ | ✅ | ✅ | ✅ | 2-auditor: Gemini + agent/session |
-| ✅ | ❌ | ✅ | ✅ | 2-auditor: Claude CLI Opus 4.8 + agent/session |
-| ❌ | ❌ | ✅ | ✅ | Opus solo — log WARNING în output |
-| ✅ | ✅ | ❌ | ✅ | DEGRADED — Sonnet colectează date + citește fișierele. Verdictul este DEFERRED până Opus revine. Dacă Opus indisponibil >1h → ABORT cu flag `[DEGRADED-ABORT]`. Alertă Pafi. |
-| any | any | ❌ | ✅ | DEGRADED — Sonnet colectează date + citește fișierele. Verdictul este DEFERRED până Opus revine. Dacă Opus indisponibil >1h → ABORT cu flag `[DEGRADED-ABORT]`. Alertă Pafi. |
-| ❌ | ❌ | ❌ | ❌ | **ABORT** — alertă Pafi, write la `output/pending/`, stop |
+| Claude CLI Opus 4.8 | GLM 5.2 | Codex authority | Acțiune |
+|---------|--------|------|---------|
+| ✅ | ✅ | ✅ | Full cross-model — triangle complet |
+| ❌ | ✅ | ✅ | 2-auditor: GLM 5.2 + Codex |
+| ✅ | ❌ | ✅ | 2-auditor: Claude CLI Opus 4.8 + Codex |
+| ❌ | ❌ | ✅ | Codex solo — log WARNING în output |
+| any | any | ❌ | **ABORT** cu `[DEGRADED-ABORT]`; discovery lanes cannot issue a final verdict |
 
-**Notă DEGRADED (AP-001 compliant):** Sonnet NU execută auditul și NU produce findings sau verdicts în DEGRADED mode — aceasta ar viola AP-001 (`sonnet-finding-authority`). Sonnet are rol limitat la colectare date (citire fișiere, extragere structură). Verdictul NPLF complet este DEFERRED până Opus devine disponibil. Dacă Opus rămâne indisponibil >1h, auditul se încheie cu `[DEGRADED-ABORT]` — fără verdict parțial. Re-auditează cu Opus când revine.
+**Notă DEGRADED:** Claude și GLM pot furniza doar discovery findings. Dacă autoritatea Codex lipsește sau expiră, wrapper-ul scrie `.failed.md` și verdictul final rămâne DEFERRED.
 
 ---
 
@@ -610,19 +607,19 @@ Profilele care referențiază aceste DSE-uri folosesc NPLF standard până la de
 
 Lista explicită de acțiuni interzise. IDs canonice: AP-001 = item 1, AP-002 = item 2, …, AP-013 = item 13.
 
-1. **NEVER** lăsa Sonnet să producă findings sau verdicts — Sonnet = confidence scoring + fix lane only
+1. **NEVER** lăsa un model extern să producă verdictul final — Codex/GPT-5.6 Sol este autoritatea
 2. **NEVER** sări confidence pass pe audituri automatizate (hook, loop)
-3. **NEVER** trata verdictul Gemini sau Claude CLI Opus 4.8 ca autoritar în agent runtime — agent reconciler este autoritatea finală; external models are discovery only
+3. **NEVER** trata verdictul GLM 5.2 sau Claude CLI Opus 4.8 ca autoritar — Codex/GPT-5.6 Sol este autoritatea finală; external models are discovery only
 4. **NEVER** șterge skill/procedură de audit veche înainte ca cea nouă să fie verificată funcțional
 5. **NEVER** audita fără a încărca un profil (folosește `default.local.md` dacă niciun profil explicit)
-6. **NEVER** dispatcha cross-model fără pasul de sanitize. `claude-opus-audit-dispatch.sh` și `gemini-audit-dispatch.sh` both require sanitize.
+6. **NEVER** dispatcha cross-model fără pasul de sanitize. `claude-opus-audit-dispatch.sh` și `glm-audit-dispatch.sh` both require sanitize.
 7. **NEVER** raporta findings cu confidence < threshold din profil
 8. **NEVER** aplica auto-fix pe cod fără confirmarea Pafi
 9. **NEVER** perform DEEP tier D7 scoring without external research validation (optional knowledge-store + web search) — ref AP-009
 10. **NEVER** aplica >3 fix-uri per iterație Ralph loop (SOL anti-stuffing — risc de regresie și contradicții)
 11. **NEVER** da credit la scoring pentru context implicit nescris (SOL P17 assumption challenge — aplică pe D3/D5)
 12. **NEVER** trata scoring-ul ca manual override — formula e sursa de adevăr
-13. **NEVER** skip available external models silently — if pre-flight says FULL_TRIANGLE and `--light` was NOT passed, you MUST dispatch ALL available models. Downgrading to Opus-solo without a logged technical reason (auth fail, timeout, preflight fail) is a violation.
+13. **NEVER** skip available external models silently — if pre-flight says FULL_TRIANGLE and `--light` was NOT passed, dispatch every available lane. Downgrading to Codex-only without a logged technical reason is a violation.
 
 ---
 
@@ -632,10 +629,10 @@ Lista explicită de acțiuni interzise. IDs canonice: AP-001 = item 1, AP-002 = 
 |---|-------------|----------|------------|-----|
 | FM-1 | Stale state file după crash mid-loop — loop re-pornit pe state expirat | La build | State file fără timestamp sau max_age | `started_at` + `max_age_minutes` check la Step 12. Reset dacă expirat. |
 | FM-2 | Agent failure cascade (≥3 agenți fail simultan) → audit complet invalid | La build | Fără recovery individual per agent | Retry 1x + SKIPPED marker + `[PARTIAL-AUDIT]` flag + CONDITIONAL cap la ≥3 SKIPPED |
-| FM-3 | Sanitize failure → secrets ajung la model extern | La build | Sanitize fără fallback — blocat tot auditul | Sanitize fail → abort cross-model → Opus-solo fallback → log warning (nu bloca) |
-| FM-4 | Score inflation — modele externe dau score mai mare decât Opus | La build | Opus nu e autoritar în fluxul extern | Opus e singurul cu autoritate de verdict. External findings = seed, nu verdict. |
+| FM-3 | Sanitize failure → secrets ajung la model extern | La build | Sanitize fără fallback — blocat tot auditul | Sanitize fail → abort external dispatch → Codex-only fallback with warning |
+| FM-4 | Score inflation — modele externe dau score mai mare decât Codex | La build | External score treated as authoritative | Codex este singurul cu autoritate de verdict. External findings = seed, nu verdict. |
 | FM-5 | Lock contention — două instanțe de audit pe același target simultan | La build | Fără PID lock | PID lock file pe `{sha256(target_path)}.lock` în `${AUDIT_PRO_LOCK_DIR:-${TMPDIR:-/tmp}/audit-pro}`. **Status**: ✅ Implemented v1.1 — `acquire_lock()` in ralph-audit-loop.sh checks PID alive, cleans stale locks, trap releases on exit. |
-| FM-6 | Confidence scorer produce findings noi deghizate ca scoring | La runtime | Rolul Sonnet nedefinit clar | Enforcement: output Sonnet validat de Opus înainte de a afecta verdict. Schema finding are câmpul `source`. |
+| FM-6 | Confidence pass produce findings noi deghizate ca scoring | La runtime | Rolul pass-ului nedefinit clar | Enforcement: Codex validează că pass-ul doar scorează findings existente. |
 | FM-7 | DSE-COMPAT omis pe skill/plugin (portability bugs în producție) | La build | DSE nu era auto-activat | DSE-COMPAT auto-activat la subject type = skill/plugin/agent/procedure (Step 3) |
 
 ---
@@ -654,7 +651,7 @@ Schema standard folosită de toți agenții și în cross-model merge:
   "summary": "What is wrong — one sentence, actionable",
   "fix": "Concrete fix — specific enough to implement without context",
   "confidence": 85,
-  "source": "opus|claude-opus-4.8|gemini|sonnet"
+  "source": "codex-gpt-5.6-sol|claude-opus-4.8|glm-5.2|sonnet"
 }
 ```
 
@@ -733,6 +730,7 @@ Delta combined: {X_prev}/4.0 → {X_now}/4.0 | {↑/↓/=} {delta}
 | 1.1 | 2026-03-21 | SOL integration: P17 Assumption Challenge on D3/D5 scoring, max 3 fixes per Ralph loop iteration (anti-stuffing), verify-after-fix regression check (P15), circular optimization detection (STABLE after 3+ cycles <2pt delta), auto-discover weekly queue, 2 new anti-patterns (#10 stuffing, #11 implicit context). `/audit-codex` skill + `codex-audit-dispatch.sh` for direct GPT dispatch. `--light` flag for single-pass Opus audit. Plugin renamed to audit-pro v1.1.0. |
 | 1.2 | 2026-04-01 | codex-plugin-cc integration was added as GPT dispatch path and later superseded for agent runtime; retained artifacts are legacy compatibility only. |
 | 1.3 | 2026-05-22 | agent runtime external auditor changed from agent/GPT dispatch to Claude CLI Opus 4.8 via `claude-opus-audit-dispatch.sh`; Gemini remains unchanged. Three-auditor pattern is now agent session + Claude Opus + Gemini. Dispatch scripts now preserve paths containing spaces. |
+| 1.4 | 2026-07-18 | Retired Gemini from active dispatch; added portable Ollama Cloud GLM 5.2 discovery, schema validation, live preflight, newline-safe file handling, and Codex/GPT-5.6 Sol final-authority routing. `--gemini-only` remains a deprecated alias for `--glm-only`. |
 
 ---
 

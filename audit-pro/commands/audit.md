@@ -1,6 +1,6 @@
 ---
 description: "Run a universal audit on any target — code, procedures, skills, plugins, architecture, config, prompts. Supports 9 audit types with NPLF scoring."
-argument-hint: "<target> [--profile name] [--codex-only|--crossmodel|--claude-only|--gemini-only] [--tier LIGHT|STANDARD|DEEP] [--light] [--auto-fix] [--html]"
+argument-hint: "<target> [--profile name] [--codex-only|--crossmodel|--claude-only|--glm-only|--gemini-only] [--tier LIGHT|STANDARD|DEEP] [--light] [--auto-fix] [--html]"
 allowed-tools: Read, Grep, Glob, Bash(bash:*), Bash(git blame:*), Bash(git log:*), Bash(ls:*), Bash(wc:*)
 ---
 
@@ -16,12 +16,13 @@ Arguments are passed as `$ARGUMENTS`. Parse them:
 
 | Argument | Values | Effect |
 |----------|--------|--------|
-| `<target>` | path, dir, or keyword (`claude`, `gemini`) | Primary subject to audit |
+| `<target>` | path, dir, or keyword | Primary subject to audit |
 | `--profile <name>` | name without extension | Load `$AUDIT_PRO_ROOT/profiles/<name>.local.md` |
 | `--codex-only` | flag | Codex/GPT-5.6 Sol authority path only. This is the default for normal and `--light` audits. |
-| `--crossmodel` | flag | Three-lane audit: Claude discovery + Gemini discovery + Codex/GPT-5.6 Sol final reconciliation. Fails closed if any required lane is unavailable. |
+| `--crossmodel` | flag | Three-lane audit: Claude discovery + GLM 5.2 discovery + Codex/GPT-5.6 Sol final reconciliation. Fails closed if any required lane is unavailable. |
 | `--claude-only` | flag | External Claude discovery report only; no final verdict authority unless later reconciled by Codex. |
-| `--gemini-only` | flag | External Gemini discovery report only; no final verdict authority unless later reconciled by Codex. |
+| `--glm-only` | flag | External GLM 5.2 discovery report only; no final verdict authority unless later reconciled by Codex. |
+| `--gemini-only` | flag | Deprecated compatibility alias for `--glm-only`; Gemini is never dispatched. |
 | `--tier <tier>` | `LIGHT`, `STANDARD` (default), `DEEP` | Override auto-detected tier |
 | `--auto-fix` | flag | Enable Ralph loop (auto on non-code, requires confirm on code). Works with `--light` too. |
 | `--light` | flag | Single-pass Codex/GPT-5.6 Sol, no external discovery. Combinable with `--auto-fix` for fast convergence loop. |
@@ -50,14 +51,14 @@ Follow §2 Steps 1–12 in `AUDIT-PRO.md` exactly. The routing summary:
 | 11 | VERDICT → PASS ≥3.5 / CONDITIONAL / FAIL |
 | 12 | LOOP if CONDITIONAL/FAIL (see below) |
 
-## Step 4: Cross-Model Dispatch (`--crossmodel`, `--claude-only`, `--gemini-only`)
+## Step 4: Cross-Model Dispatch (`--crossmodel`, `--claude-only`, `--glm-only`)
 
 When `--crossmodel` is specified:
 
 1. Sanitize payload via `$AUDIT_PRO_ROOT/scripts/sanitize-payload.sh` before external dispatch where applicable.
 2. Dispatch (parallel when both available):
    - **Claude CLI Opus 4.8**: `bash $AUDIT_PRO_ROOT/scripts/claude-opus-audit-dispatch.sh --files "..." --tier STANDARD --timeout 300`
-   - **Gemini**: `bash $AUDIT_PRO_ROOT/scripts/gemini-audit-dispatch.sh --files "..." --tier STANDARD --timeout 300`
+   - **GLM 5.2**: `bash $AUDIT_PRO_ROOT/scripts/glm-audit-dispatch.sh --files "..." --tier STANDARD --timeout 300`
    Both scripts handle their own auth checks, retries with exponential backoff, and output validation. If either fails, the cross-model audit fails closed with a `.failed.md` report.
 3. Merge external findings: dedup by `file:line` — same category → keep higher severity; different categories → keep both
 4. Run Codex/GPT-5.6 Sol as final reconciler and verdict authority. External findings are discovery only.

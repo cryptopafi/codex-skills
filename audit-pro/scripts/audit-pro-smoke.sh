@@ -13,12 +13,15 @@ test -d "$AUDIT_PRO_ROOT/references"
 test -f "$AUDIT_PRO_ROOT/references/false-positive-categories.md"
 test -f "$AUDIT_PRO_ROOT/references/nplf-calibration.md"
 test -f "$AUDIT_PRO_ROOT/references/dse-registry.md"
+mkdir -p "$AUDIT_PRO_ROOT/state" "$AUDIT_PRO_ROOT/output/pending"
 test -d "$AUDIT_PRO_ROOT/state"
 test -d "$AUDIT_PRO_ROOT/output/pending"
 test -f "$AUDIT_PRO_ROOT/scripts/legacy/README.md"
 test -f "$AUDIT_PRO_ROOT/scripts/sanitize-payload.sh"
 test -f "$AUDIT_PRO_ROOT/scripts/ralph-audit-loop.sh"
+test -f "$AUDIT_PRO_ROOT/scripts/glm-audit-dispatch.sh"
 test -x "$AUDIT_PRO_ROOT/scripts/sanitize-payload.sh"
+test -x "$AUDIT_PRO_ROOT/scripts/glm-audit-dispatch.sh"
 
 # Package hygiene: no runtime bytecode artifacts in portable skill package.
 if find "$AUDIT_PRO_ROOT" -type d -name __pycache__ | grep -q .; then
@@ -81,6 +84,22 @@ if ! grep -q 'Codex reasoning:[[:space:]]*max' "${TMPDIR:-/tmp}/audit-pro-dry-ru
 fi
 if grep -q '/audit ' "${TMPDIR:-/tmp}/audit-pro-dry-run.txt"; then
   echo "audit-pro dry-run leaked slash-command dispatch in portable mode" >&2
+  exit 1
+fi
+
+"$AUDIT_PRO_ROOT/scripts/audit-pro.sh" "$AUDIT_PRO_ROOT/SKILL.md" --glm-only --dry-run >"${TMPDIR:-/tmp}/audit-pro-glm-dry-run.txt"
+if ! grep -q 'Mode:[[:space:]]*glm' "${TMPDIR:-/tmp}/audit-pro-glm-dry-run.txt"; then
+  echo "audit-pro --glm-only did not select GLM mode" >&2
+  exit 1
+fi
+"$AUDIT_PRO_ROOT/scripts/audit-pro.sh" "$AUDIT_PRO_ROOT/SKILL.md" --gemini-only --dry-run >"${TMPDIR:-/tmp}/audit-pro-gemini-alias.txt" 2>&1
+if ! grep -q 'Mode:[[:space:]]*glm' "${TMPDIR:-/tmp}/audit-pro-gemini-alias.txt"; then
+  echo "retired --gemini-only alias did not route to GLM" >&2
+  exit 1
+fi
+if rg -n 'GEMINI_BIN|gemini-audit-dispatch' \
+  "$AUDIT_PRO_ROOT/scripts/audit-pro.sh" "$AUDIT_PRO_ROOT/scripts/model-availability.sh"; then
+  echo "retired Gemini execution reference remains in active routing" >&2
   exit 1
 fi
 

@@ -3,9 +3,10 @@ set -euo pipefail
 
 # audit-pro.sh — portable CLI wrapper for AUDIT-PRO skill
 # Default authority engine: Codex CLI using GPT-5.6 Sol at max reasoning.
-# Cross-model mode: Claude + Gemini discovery, Codex/GPT-5.6 Sol reconciliation.
+# Cross-model mode: Claude + Ollama Cloud GLM 5.2 discovery,
+# Codex/GPT-5.6 Sol reconciliation.
 
-VERSION="1.3.2"
+VERSION="1.4.0"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 AUDIT_PRO_ROOT="${AUDIT_PRO_ROOT:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 OUTPUT_DIR="${AUDIT_PRO_OUTPUT_DIR:-$AUDIT_PRO_ROOT/output}"
@@ -13,7 +14,6 @@ CODEX_BIN="${CODEX_BIN:-codex}"
 CODEX_MODEL="${AUDIT_PRO_CODEX_MODEL:-gpt-5.6-sol}"
 CODEX_REASONING_EFFORT="${AUDIT_PRO_CODEX_REASONING_EFFORT:-max}"
 CLAUDE_BIN="${CLAUDE_BIN:-claude}"
-GEMINI_BIN="${GEMINI_BIN:-gemini}"
 RUN_TIMEOUT="${AUDIT_PRO_TIMEOUT:-600}"
 
 show_help() {
@@ -30,12 +30,13 @@ Arguments:
 Options:
   --light           Quick single-pass audit through Codex/GPT-5.6 Sol
   --profile NAME    Use specific audit profile (default, code, research, config, etc.)
-  --crossmodel      Run 3-lane audit: Claude discovery + Gemini discovery + Codex/GPT-5.6 Sol final authority
+  --crossmodel      Run 3-lane audit: Claude discovery + GLM 5.2 discovery + Codex/GPT-5.6 Sol final authority
   --auto-fix        Not implemented in this wrapper; use ralph-audit-loop.sh directly
   --html            Not implemented in this wrapper
   --claude-only     Run Claude external discovery report only
   --codex-only      Run Codex/GPT-5.6 Sol authority report only
-  --gemini-only     Run Gemini external discovery report only
+  --glm-only        Run Ollama Cloud GLM 5.2 discovery report only
+  --gemini-only     Deprecated alias for --glm-only; never dispatches Gemini
   --use-slash       Legacy flag accepted; portable wrapper still uses prompt mode
   --dry-run         Show resolved target/mode without running
 
@@ -44,7 +45,9 @@ Environment:
   AUDIT_PRO_CODEX_REASONING_EFFORT  Reasoning level (default: max)
   CODEX_BIN              Codex CLI binary (default: codex)
   CLAUDE_BIN             Claude CLI binary for external discovery lane
-  GEMINI_BIN             Gemini CLI binary for external discovery lane
+  OLLAMA_API_KEY         Ollama Cloud key (environment or macOS Keychain)
+  OLLAMA_CLOUD_BASE_URL  Ollama OpenAI-compatible base URL (default: https://ollama.com/v1)
+  GLM_MODEL              Fixed audited model route (must be glm-5.2)
   AUDIT_PRO_TIMEOUT      Per-model timeout seconds (default: 600)
 
 Examples:
@@ -64,7 +67,6 @@ show_version() {
 TARGET=""
 FLAGS=""
 PROFILE="default"
-USE_SLASH=0
 DRY_RUN=0
 MODE_REQUEST="codex"
 UNSUPPORTED_FLAGS=""
@@ -82,8 +84,11 @@ while [[ $# -gt 0 ]]; do
     --html) UNSUPPORTED_FLAGS="${UNSUPPORTED_FLAGS} --html"; FLAGS="${FLAGS} --html"; shift ;;
     --claude-only) MODE_REQUEST="claude"; FLAGS="${FLAGS} --claude-only"; shift ;;
     --codex-only) MODE_REQUEST="codex"; FLAGS="${FLAGS} --codex-only"; shift ;;
-    --gemini-only) MODE_REQUEST="gemini"; FLAGS="${FLAGS} --gemini-only"; shift ;;
-    --use-slash) USE_SLASH=1; FLAGS="${FLAGS} --use-slash"; shift ;;
+    --glm-only) MODE_REQUEST="glm"; FLAGS="${FLAGS} --glm-only"; shift ;;
+    --gemini-only)
+      echo "Warning: --gemini-only is retired; using --glm-only (Ollama Cloud GLM 5.2)." >&2
+      MODE_REQUEST="glm"; FLAGS="${FLAGS} --glm-only"; shift ;;
+    --use-slash) FLAGS="${FLAGS} --use-slash"; shift ;;
     --dry-run) DRY_RUN=1; FLAGS="${FLAGS} --dry-run"; shift ;;
     -*) echo "Unknown option: $1" >&2; echo "Run 'audit-pro --help' for usage." >&2; exit 2 ;;
     *)
@@ -285,27 +290,57 @@ run_codex_authority() {
   if command -v timeout >/dev/null 2>&1; then
     timeout "$RUN_TIMEOUT" "$CODEX_BIN" exec \
       --skip-git-repo-check \
+      --ephemeral \
+      --ignore-user-config \
+      --ignore-rules \
       --sandbox read-only \
       --model "$CODEX_MODEL" \
       -c "model_reasoning_effort=${CODEX_REASONING_EFFORT}" \
+      -c 'project_doc_max_bytes=0' \
+      -c 'features.memories=false' \
+      -c 'features.apps=false' \
+      -c 'features.plugins=false' \
+      -c 'features.multi_agent=false' \
+      -c 'web_search="disabled"' \
+      -c 'mcp_servers={}' \
       --cd "$workdir" \
       --output-last-message "$report" \
       - < "$tmp_prompt" > "$tmp_log" 2>&1
   elif command -v gtimeout >/dev/null 2>&1; then
     gtimeout "$RUN_TIMEOUT" "$CODEX_BIN" exec \
       --skip-git-repo-check \
+      --ephemeral \
+      --ignore-user-config \
+      --ignore-rules \
       --sandbox read-only \
       --model "$CODEX_MODEL" \
       -c "model_reasoning_effort=${CODEX_REASONING_EFFORT}" \
+      -c 'project_doc_max_bytes=0' \
+      -c 'features.memories=false' \
+      -c 'features.apps=false' \
+      -c 'features.plugins=false' \
+      -c 'features.multi_agent=false' \
+      -c 'web_search="disabled"' \
+      -c 'mcp_servers={}' \
       --cd "$workdir" \
       --output-last-message "$report" \
       - < "$tmp_prompt" > "$tmp_log" 2>&1
   else
     "$CODEX_BIN" exec \
       --skip-git-repo-check \
+      --ephemeral \
+      --ignore-user-config \
+      --ignore-rules \
       --sandbox read-only \
       --model "$CODEX_MODEL" \
       -c "model_reasoning_effort=${CODEX_REASONING_EFFORT}" \
+      -c 'project_doc_max_bytes=0' \
+      -c 'features.memories=false' \
+      -c 'features.apps=false' \
+      -c 'features.plugins=false' \
+      -c 'features.multi_agent=false' \
+      -c 'web_search="disabled"' \
+      -c 'mcp_servers={}' \
       --cd "$workdir" \
       --output-last-message "$report" \
       - < "$tmp_prompt" > "$tmp_log" 2>&1
@@ -334,15 +369,15 @@ run_external_lane() {
   case "$lane" in
     claude)
       command -v "$CLAUDE_BIN" >/dev/null 2>&1 || return 127
-      AUDIT_PRO_ROOT="$AUDIT_PRO_ROOT" CLAUDE_BIN="$CLAUDE_BIN" \
+      env AUDIT_PRO_ROOT="$AUDIT_PRO_ROOT" CLAUDE_BIN="$CLAUDE_BIN" \
         "$AUDIT_PRO_ROOT/scripts/claude-opus-audit-dispatch.sh" \
         --files "$files" --tier STANDARD --timeout "$RUN_TIMEOUT"
       ;;
-    gemini)
-      command -v "$GEMINI_BIN" >/dev/null 2>&1 || return 127
-      AUDIT_PRO_ROOT="$AUDIT_PRO_ROOT" GEMINI_BIN="$GEMINI_BIN" \
-        "$AUDIT_PRO_ROOT/scripts/gemini-audit-dispatch.sh" \
-        --files "$files" --tier STANDARD --timeout "$RUN_TIMEOUT"
+    glm)
+      [[ -x "$AUDIT_PRO_ROOT/scripts/glm-audit-dispatch.sh" ]] || return 127
+      env AUDIT_PRO_ROOT="$AUDIT_PRO_ROOT" \
+        "$AUDIT_PRO_ROOT/scripts/glm-audit-dispatch.sh" \
+        --files "$files" --target "$TARGET" --tier STANDARD --timeout "$RUN_TIMEOUT"
       ;;
     *) return 64 ;;
   esac
@@ -389,7 +424,7 @@ case "$MODE_REQUEST" in
   codex)
     run_codex_authority "$REPORT" "$FAILED_REPORT"
     ;;
-  claude|gemini)
+  claude|glm)
     FILES="$(resolve_external_files "$TARGET")"
     echo "🔍 AUDIT-PRO v${VERSION}"
     echo "   Target: ${TARGET}"
@@ -415,29 +450,25 @@ case "$MODE_REQUEST" in
     echo "   Target: ${TARGET}"
     echo "   Profile: ${PROFILE}"
     echo "   Mode: crossmodel"
-    echo "   Required lanes: claude + gemini + codex/${CODEX_MODEL}"
+    echo "   Required lanes: claude + glm-5.2 + codex/${CODEX_MODEL}"
     echo "   Report: ${REPORT}"
     echo ""
 
     if CLAUDE_RESULT="$(run_external_lane claude "$FILES")"; then
       RESULT_FILES+=("$CLAUDE_RESULT")
-      echo "### Claude discovery" >> "$EXTERNAL_CONTEXT"
-      cat "$CLAUDE_RESULT" >> "$EXTERNAL_CONTEXT"
-      echo >> "$EXTERNAL_CONTEXT"
+      { echo "### Claude discovery"; cat "$CLAUDE_RESULT"; echo; } >> "$EXTERNAL_CONTEXT"
     else
       write_failed_report "$FAILED_REPORT" "Cross-model audit requires Claude discovery lane, but it failed"
       echo "Error: cross-model audit missing Claude lane. Failure report: $FAILED_REPORT" >&2
       exit 71
     fi
 
-    if GEMINI_RESULT="$(run_external_lane gemini "$FILES")"; then
-      RESULT_FILES+=("$GEMINI_RESULT")
-      echo "### Gemini discovery" >> "$EXTERNAL_CONTEXT"
-      cat "$GEMINI_RESULT" >> "$EXTERNAL_CONTEXT"
-      echo >> "$EXTERNAL_CONTEXT"
+    if GLM_RESULT="$(run_external_lane glm "$FILES")"; then
+      RESULT_FILES+=("$GLM_RESULT")
+      { echo "### Ollama Cloud GLM 5.2 discovery"; cat "$GLM_RESULT"; echo; } >> "$EXTERNAL_CONTEXT"
     else
-      write_failed_report "$FAILED_REPORT" "Cross-model audit requires Gemini discovery lane, but it failed"
-      echo "Error: cross-model audit missing Gemini lane. Failure report: $FAILED_REPORT" >&2
+      write_failed_report "$FAILED_REPORT" "Cross-model audit requires Ollama Cloud GLM 5.2 discovery lane, but it failed"
+      echo "Error: cross-model audit missing GLM 5.2 lane. Failure report: $FAILED_REPORT" >&2
       exit 72
     fi
 

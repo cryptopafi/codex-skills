@@ -1,8 +1,7 @@
 #!/bin/bash
 
 # Audit Pro — Model Availability Pre-Flight Check
-# Outputs one of: FULL_TRIANGLE | FULL_TRIANGLE_ASSUMED | CLAUDE_OPUS |
-# GEMINI_OPUS | OPUS_SOLO | OPUS_SOLO_ASSUMED | SONNET_DOWNGRADE | ABORT
+# Outputs one of: FULL_TRIANGLE | CLAUDE_CODEX | GLM_CODEX | CODEX_SOLO | ABORT
 # Always exits 0 — output to stdout, errors to stderr.
 
 set -euo pipefail
@@ -11,12 +10,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 AUDIT_PRO_ROOT="${AUDIT_PRO_ROOT:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 
 CLAUDE_BIN="${CLAUDE_BIN:-claude}"
-USAGE_SCRIPT="${USAGE_SCRIPT:-}"
+CODEX_BIN="${CODEX_BIN:-codex}"
 
 CLAUDE_CLI_OK=false
-GEMINI_OK=false
-OPUS_OK=false
-OPUS_ASSUMED=false
+GLM_OK=false
+CODEX_OK=false
 
 # ─── Check Claude CLI Opus auditor ─────────────────────────────────────────
 check_claude_cli() {
@@ -48,107 +46,51 @@ check_claude_cli() {
   return 0
 }
 
-# ─── Check Gemini ──────────────────────────────────────────────────────────
-check_gemini() {
-  if ! command -v gemini &>/dev/null; then
-    echo "gemini binary not found in PATH" >&2
+# ─── Check Ollama Cloud GLM 5.2 ───────────────────────────────────────────
+check_glm() {
+  if [[ ! -x "$AUDIT_PRO_ROOT/scripts/glm-audit-dispatch.sh" ]]; then
+    echo "GLM dispatch script unavailable" >&2
     return 1
   fi
-
-  local version_output
-  if command -v gtimeout &>/dev/null; then
-    TIMEOUT_CMD=gtimeout
-  elif command -v timeout &>/dev/null; then
-    TIMEOUT_CMD=timeout
-  else
-    echo "no timeout command available (install coreutils)" >&2
-    return 1
-  fi
-  if ! version_output=$($TIMEOUT_CMD 5 gemini --version 2>&1); then
-    echo "gemini --version timed out or failed" >&2
-    return 1
-  fi
-
-  if [[ -z "$version_output" ]]; then
-    echo "gemini --version returned empty output" >&2
-    return 1
-  fi
-
-  return 0
+  env AUDIT_PRO_ROOT="$AUDIT_PRO_ROOT" \
+    bash "$AUDIT_PRO_ROOT/scripts/glm-audit-dispatch.sh" --preflight >/dev/null
 }
 
-# ─── Check Opus usage headroom ─────────────────────────────────────────────
-# Heuristic: if usage script exists and its output shows <85% Opus usage → OK
-check_opus() {
-  if [[ ! -f "$USAGE_SCRIPT" ]]; then
-    echo "usage script unavailable — Opus headroom assumed, not verified" >&2
-    OPUS_ASSUMED=true
-    return 0
+# ─── Check Codex final authority ──────────────────────────────────────────
+check_codex() {
+  if ! command -v "$CODEX_BIN" >/dev/null 2>&1; then
+    echo "codex binary not found in PATH" >&2
+    return 1
   fi
-
-  local usage_output
-  if ! usage_output=$(bash "$USAGE_SCRIPT" 2>/dev/null); then
-    echo "usage script failed — Opus headroom assumed, not verified" >&2
-    OPUS_ASSUMED=true
-    return 0
+  local version_output timeout_bin=""
+  if command -v gtimeout >/dev/null 2>&1; then timeout_bin=gtimeout
+  elif command -v timeout >/dev/null 2>&1; then timeout_bin=timeout
   fi
-
-  # Parse Opus usage percentage from output (pattern: "Opus: XX%" or "opus.*XX%")
-  local opus_pct
-  opus_pct=$(echo "$usage_output" | grep -iE 'opus[^0-9]*([0-9]+)%' | grep -oE '[0-9]+' | tail -1 || echo "0")
-
-  if [[ -n "$opus_pct" ]] && [[ "$opus_pct" =~ ^[0-9]+$ ]]; then
-    if [[ $opus_pct -ge 95 ]]; then
-      echo "Opus usage at ${opus_pct}% — at hard cap" >&2
-      return 1
-    fi
-    if [[ $opus_pct -ge 85 ]]; then
-      echo "Opus usage at ${opus_pct}% — throttled (degraded mode)" >&2
-      return 2  # special: degraded, not fully unavailable
-    fi
+  if [[ -n "$timeout_bin" ]]; then
+    version_output="$($timeout_bin 5 "$CODEX_BIN" --version 2>&1)" || return 1
+  else
+    version_output="$("$CODEX_BIN" --version 2>&1)" || return 1
   fi
-
-  return 0
+  [[ -n "$version_output" ]]
 }
 
 # ─── Run checks ────────────────────────────────────────────────────────────
 check_claude_cli && CLAUDE_CLI_OK=true || true
-check_gemini && GEMINI_OK=true || true
-
-OPUS_DEGRADED=false
-OPUS_CHECK_RESULT=0
-check_opus || OPUS_CHECK_RESULT=$?
-
-if [[ $OPUS_CHECK_RESULT -eq 0 ]]; then
-  OPUS_OK=true
-elif [[ $OPUS_CHECK_RESULT -eq 2 ]]; then
-  OPUS_OK=true
-  OPUS_DEGRADED=true
-fi
+check_glm && GLM_OK=true || true
+check_codex && CODEX_OK=true || true
 
 # ─── Determine availability mode ───────────────────────────────────────────
-# M9 FIX: Check external auditor options FIRST, then degrade only when no external auditor is available
-if [[ "$OPUS_OK" == "false" ]]; then
-  echo "SONNET_DOWNGRADE"
-elif [[ "$CLAUDE_CLI_OK" == "true" ]] && [[ "$GEMINI_OK" == "true" ]]; then
-  if [[ "$OPUS_ASSUMED" == "true" ]]; then
-    echo "FULL_TRIANGLE_ASSUMED"
-  else
-    echo "FULL_TRIANGLE"
-  fi
-elif [[ "$CLAUDE_CLI_OK" == "true" ]] && [[ "$GEMINI_OK" == "false" ]]; then
-  echo "CLAUDE_OPUS"
-elif [[ "$CLAUDE_CLI_OK" == "false" ]] && [[ "$GEMINI_OK" == "true" ]]; then
-  echo "GEMINI_OPUS"
-elif [[ "$OPUS_DEGRADED" == "true" ]]; then
-  # Opus is sole option AND degraded — data-collect only, defer verdict
-  echo "SONNET_DOWNGRADE"
+# External lanes are discovery-only and cannot replace a missing Codex authority.
+if [[ "$CODEX_OK" == "false" ]]; then
+  echo "ABORT"
+elif [[ "$CLAUDE_CLI_OK" == "true" ]] && [[ "$GLM_OK" == "true" ]]; then
+  echo "FULL_TRIANGLE"
+elif [[ "$CLAUDE_CLI_OK" == "true" ]] && [[ "$GLM_OK" == "false" ]]; then
+  echo "CLAUDE_CODEX"
+elif [[ "$CLAUDE_CLI_OK" == "false" ]] && [[ "$GLM_OK" == "true" ]]; then
+  echo "GLM_CODEX"
 else
-  if [[ "$OPUS_ASSUMED" == "true" ]]; then
-    echo "OPUS_SOLO_ASSUMED"
-  else
-    echo "OPUS_SOLO"
-  fi
+  echo "CODEX_SOLO"
 fi
 
 exit 0

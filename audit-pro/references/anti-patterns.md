@@ -45,15 +45,15 @@ Agents must include a "Do NOT" section with at least 3 items from this list in t
 
 **Name**: `external-model-verdict-authority`
 
-**Rule**: NEVER treat an external model verdict (GPT-5.4, Gemini) as authoritative.
+**Rule**: NEVER treat an external model verdict (Claude or GLM 5.2) as authoritative.
 
-**Why**: External models run one-shot without full system context. They do not know standardized conventions, HARD rules, or the specific history of the subject. Their findings are discovery inputs — useful signal, not ground truth.
+**Why**: External models run one-shot without full system context. Their findings are discovery inputs — useful signal, not ground truth.
 
 **What happens if violated**: A GPT-5.4 finding about a "missing validation" that is actually handled by an upstream component may be reported as a CRITICAL finding, causing wasted fix effort or incorrect FAIL verdict.
 
-**How to detect violation**: Check the cross-model seeding flow: external findings should have status `pending_confirmation` until Opus processes them. Any external finding marked `confirmed` without an Opus review step = violation. Any verdict derived directly from external model output without Opus ralph loop = violation.
+**How to detect violation**: External findings stay pending until Codex verifies them. Any external finding marked confirmed without Codex review, or any final verdict copied directly from external output, is a violation.
 
-**Correct behavior**: External models (GPT-5.4, Gemini) run one-shot → findings go to `external_findings` field → Opus reads them + audits files independently → Opus CONFIRMS, UPGRADES, DOWNGRADES, or DISMISSES each external finding → combined findings go through confidence pass.
+**Correct behavior**: External models (Claude, GLM 5.2) run one-shot → findings go to `external_findings` → Codex audits independently and CONFIRMS, UPGRADES, DOWNGRADES, or DISMISSES each external finding → combined findings go through confidence pass.
 
 ---
 
@@ -95,7 +95,7 @@ Agents must include a "Do NOT" section with at least 3 items from this list in t
 
 **Rule**: NEVER dispatch to external models without sanitizing the payload first (Step 6 of the 12-step flow).
 
-**Why**: External models (GPT-5.4, Gemini) are outside the standardized trust boundary. Sending unsanitized payloads risks leaking secrets (API keys, personal data, internal architecture), violating standardized's data handling principles.
+**Why**: External models (Claude, GLM 5.2) are outside the local trust boundary. Sending unsanitized payloads risks leaking secrets, personal data, or internal architecture.
 
 **What happens if violated**: Secrets in the audit target (e.g., a `.env` file, a config with inline API keys) get sent to OpenAI or Google infrastructure. This is a SEC-H-001 violation.
 

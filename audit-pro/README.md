@@ -21,7 +21,7 @@ No symlink to external procedure stores is required.
 # Audit with a profile
 /audit --profile default ./agent-or-skill/
 
-# Audit in cross-model mode (agent session + Claude CLI Opus 4.8 + Gemini)
+# Audit in cross-model mode (Codex authority + Claude CLI + Ollama Cloud GLM 5.2 discovery)
 /audit --mode claude m4-546
 
 # Audit with portability check (DSE-COMPAT)
@@ -98,7 +98,7 @@ The agent-local skill is self-contained. External wrappers are out of scope unle
 
 Path base: `${AUDIT_BASE_DIR}` (defaults to `$AUDIT_PRO_EXPORT_DIR/`).
 
-Limitations: no parallel agents, no auto-audit hook, no Gemini/Claude CLI Opus cross-model, manual Ralph loop.
+Limitations: external discovery lanes run sequentially in this wrapper; no auto-audit hook; manual Ralph loop.
 
 ## Known Limitations
 
