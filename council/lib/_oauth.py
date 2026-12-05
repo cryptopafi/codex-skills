@@ -5,7 +5,7 @@ Pafi's environment uses OAuth only (no API keys for Anthropic/OpenAI).
 This module centralizes credential retrieval with fail-closed defaults.
 
 Anthropic: macOS keychain "Claude Code-credentials" → ~/.claude/.credentials.json → ANTHROPIC_API_KEY env
-OpenAI/GPT-5.6 Sol: ~/.codex/auth.json consumed by `codex exec` CLI (no direct load needed)
+OpenAI/GPT-6.2: ~/.codex/auth.json consumed by `codex exec` CLI (no direct load needed)
 Gemini: GEMINI_API_KEY / GOOGLE_API_KEY env (no OAuth)
 """
 

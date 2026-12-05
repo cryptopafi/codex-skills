@@ -2,7 +2,7 @@
 name: ruo-supabase-guardrails
 description: "Enforce read-only RUO Peptides/PeptraLabs Supabase access for non-Hermes agents and route every mutation as a validated instruction set to Hermes-main/default, the sole mutation owner. Use for RUO reads, write requests, migrations, schema/config/RLS/storage/RPC changes, syncs, or agent access. ANTI-PATTERN: Never use this skill to authorize or execute a direct non-Hermes Supabase write."
 metadata:
-  model: gpt-5.6-sol
+  model: gpt-6.2-astra
   reasoning_effort: high
   forge_version: "2.1"
   version: "2.0.0"

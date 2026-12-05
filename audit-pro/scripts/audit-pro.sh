@@ -2,17 +2,17 @@
 set -euo pipefail
 
 # audit-pro.sh — portable CLI wrapper for AUDIT-PRO skill
-# Default authority engine: Codex CLI using GPT-5.6 Sol at max reasoning.
+# Default authority engine: Codex CLI using GPT-6.2 Astra at high reasoning.
 # Cross-model mode: Claude + Ollama Cloud GLM 5.2 discovery,
-# Codex/GPT-5.6 Sol reconciliation.
+# Codex/GPT-6.2 Astra reconciliation.
 
 VERSION="1.4.0"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 AUDIT_PRO_ROOT="${AUDIT_PRO_ROOT:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 OUTPUT_DIR="${AUDIT_PRO_OUTPUT_DIR:-$AUDIT_PRO_ROOT/output}"
 CODEX_BIN="${CODEX_BIN:-codex}"
-CODEX_MODEL="${AUDIT_PRO_CODEX_MODEL:-gpt-5.6-sol}"
-CODEX_REASONING_EFFORT="${AUDIT_PRO_CODEX_REASONING_EFFORT:-max}"
+CODEX_MODEL="${AUDIT_PRO_CODEX_MODEL:-}"
+CODEX_REASONING_EFFORT="${AUDIT_PRO_CODEX_REASONING_EFFORT:-high}"
 CLAUDE_BIN="${CLAUDE_BIN:-claude}"
 RUN_TIMEOUT="${AUDIT_PRO_TIMEOUT:-600}"
 
@@ -28,23 +28,23 @@ Arguments:
   <target>    File, directory, or description to audit
 
 Options:
-  --light           Quick single-pass audit through Codex/GPT-5.6 Sol
+  --light           Quick single-pass audit through Codex/GPT-6.2 Astra
   --profile NAME    Use specific audit profile (default, code, research, config, etc.)
   --tier TIER       Override tier: LIGHT, STANDARD, or DEEP
-  --crossmodel      Run 3-lane audit: Claude discovery + GLM 5.2 discovery + Codex/GPT-5.6 Sol final authority
+  --crossmodel      Explicitly enable external discovery for an approved target: Claude discovery + GLM 5.2 discovery + Codex/GPT-6.2 Astra final authority
   --auto-fix        Not implemented in this wrapper; use ralph-audit-loop.sh directly
   --loop            Not implemented in this wrapper; use ralph-audit-loop.sh directly
   --html            Not implemented in this wrapper
   --claude-only     Run Claude external discovery report only
-  --codex-only      Run Codex/GPT-5.6 Sol authority report only
+  --codex-only      Run Codex/GPT-6.2 Astra authority report only
   --glm-only        Run Ollama Cloud GLM 5.2 discovery report only
   --gemini-only     Deprecated alias for --glm-only; never dispatches Gemini
   --use-slash       Legacy flag accepted; portable wrapper still uses prompt mode
   --dry-run         Show resolved target/mode without running
 
 Environment:
-  AUDIT_PRO_CODEX_MODEL  Codex model for authority/reconciliation (default: gpt-5.6-sol)
-  AUDIT_PRO_CODEX_REASONING_EFFORT  Reasoning level (default: max)
+  AUDIT_PRO_CODEX_MODEL  Exact authority model override; default picks gpt-6.2-astra then gpt-6-astra from the CLI catalog
+  AUDIT_PRO_CODEX_REASONING_EFFORT  Reasoning level (default: high)
   CODEX_BIN              Codex CLI binary (default: codex)
   CLAUDE_BIN             Claude CLI binary for external discovery lane
   OLLAMA_API_KEY         Ollama Cloud key (environment or macOS Keychain)
@@ -72,7 +72,7 @@ PROFILE="default"
 DRY_RUN=0
 LIGHT_REQUESTED=0
 TIER_REQUEST="AUTO"
-MODE_REQUEST="auto"
+MODE_REQUEST="codex"
 UNSUPPORTED_FLAGS=""
 
 while [[ $# -gt 0 ]]; do
@@ -128,31 +128,6 @@ if [[ ! -f "$PROFILE_FILE" ]]; then
   exit 2
 fi
 
-select_auto_mode() {
-  if [[ "$LIGHT_REQUESTED" -eq 1 ]]; then
-    printf 'codex\n'
-    return
-  fi
-  if [[ -d "$TARGET" ]]; then
-    printf 'crossmodel\n'
-    return
-  fi
-  if [[ -f "$TARGET" ]]; then
-    local line_count filename
-    line_count="$(wc -l < "$TARGET" | tr -d '[:space:]')"
-    filename="$(basename "$TARGET" | tr '[:upper:]' '[:lower:]')"
-    if [[ "$TARGET" == *.sh || "$filename" == *security* || "$filename" == *architecture* || "$filename" == *plan* || "$line_count" -ge 300 ]]; then
-      printf 'crossmodel\n'
-      return
-    fi
-  fi
-  printf 'codex\n'
-}
-
-if [[ "$MODE_REQUEST" == "auto" ]]; then
-  MODE_REQUEST="$(select_auto_mode)"
-fi
-
 mkdir -p "$OUTPUT_DIR" "$AUDIT_PRO_ROOT/state"
 
 if [[ -n "$UNSUPPORTED_FLAGS" ]]; then
@@ -161,13 +136,36 @@ if [[ -n "$UNSUPPORTED_FLAGS" ]]; then
   exit 2
 fi
 
+# Resolve the authority before starting any approved discovery lanes. An explicit
+# override can target a private deployment absent from the discoverable catalog.
+if [[ "$MODE_REQUEST" == "codex" || "$MODE_REQUEST" == "crossmodel" ]]; then
+  if [[ -z "$CODEX_MODEL" ]]; then
+    if ! CODEX_MODEL=$("$CODEX_BIN" debug models | jq -r --arg effort "$CODEX_REASONING_EFFORT" '
+      [.models[] | select(.visibility == "list")
+       | select(any(.supported_reasoning_levels[]; .effort == $effort)) | .slug] as $available
+      | first(("gpt-6.2-astra", "gpt-6-astra") as $candidate
+              | $available[] | select(. == $candidate)) // empty
+    '); then
+      echo "Error: cannot read the Codex CLI model catalog. Check CODEX_BIN or set AUDIT_PRO_CODEX_MODEL explicitly." >&2
+      exit 69
+    fi
+    if [[ -z "$CODEX_MODEL" ]]; then
+      echo "Error: the Codex CLI catalog offers neither gpt-6.2-astra nor gpt-6-astra at $CODEX_REASONING_EFFORT effort. Set AUDIT_PRO_CODEX_MODEL to choose another route." >&2
+      exit 69
+    fi
+    if [[ "$CODEX_MODEL" == "gpt-6-astra" ]]; then
+      echo "Codex CLI catalog selected gpt-6-astra at $CODEX_REASONING_EFFORT effort; gpt-6.2-astra is unavailable at that effort." >&2
+    fi
+  fi
+fi
+
 if [[ "$DRY_RUN" -eq 1 ]]; then
   echo "AUDIT-PRO v${VERSION} dry-run"
   echo "Root:        ${AUDIT_PRO_ROOT}"
   echo "Target:      ${TARGET}"
   echo "Profile:     ${PROFILE}"
   echo "Mode:        ${MODE_REQUEST}"
-  echo "Codex model: ${CODEX_MODEL}"
+  echo "Codex model: ${CODEX_MODEL:-unused in discovery-only mode}"
   echo "Codex reasoning: ${CODEX_REASONING_EFFORT}"
   echo "Tier:        ${TIER_REQUEST}"
   echo "Flags:       ${FLAGS:-none}"
@@ -240,7 +238,7 @@ write_failed_report() {
     echo "Target: ${TARGET}"
     echo "Profile: ${PROFILE}"
     echo "Mode: ${MODE_REQUEST}"
-    echo "Codex model: ${CODEX_MODEL}"
+    echo "Codex model: ${CODEX_MODEL:-unused in discovery-only mode}"
     echo "Codex reasoning: ${CODEX_REASONING_EFFORT}"
     echo "Reason: ${reason}"
     if [[ -n "$output_file" && -f "$output_file" ]]; then
@@ -442,7 +440,7 @@ write_external_report() {
     echo
     echo "## VERDICT"
     echo
-    echo "External model output is discovery-only. Use --crossmodel to reconcile with Codex/${CODEX_MODEL} authority."
+    echo "External model output is discovery-only. Use --crossmodel to reconcile with the Codex authority."
   } > "$report"
 }
 

@@ -3,7 +3,7 @@ name: opt
 description: "Optimize any prompt or text using the PromptForge pipeline. Default behavior for opt, /opt, or [$opt] followed by a task is optimize-and-execute with a detailed preview. Use opt explain, /opt --prompt-only, or optimize only when the user only wants the improved prompt."
 metadata:
   argument-hint: "<prompt text to optimize>"
-  model: gpt-5.6-sol
+  model: gpt-6.2-sol
   reasoning_effort: high
   forge_version: "4.0"
   version: "4.1.1-portable-v0"

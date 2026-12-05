@@ -10,6 +10,8 @@ allowed-tools: Read, Grep, Glob, Bash(bash:*), Bash(git blame:*), Bash(git log:*
 
 Read `$AUDIT_PRO_ROOT/AUDIT-PRO.md` before doing anything else. The full 12-step procedura and all scoring rules live there.
 
+The CLI selects GPT-6.2 Astra when the current CLI catalog offers the requested reasoning effort. It falls back to GPT-6 Astra at the same effort and reports the selection. An explicit `AUDIT_PRO_CODEX_MODEL` override is sent verbatim.
+
 ## Step 2: Parse Arguments
 
 Arguments are passed as `$ARGUMENTS`. Parse them:
@@ -18,14 +20,14 @@ Arguments are passed as `$ARGUMENTS`. Parse them:
 |----------|--------|--------|
 | `<target>` | path, dir, or keyword | Primary subject to audit |
 | `--profile <name>` | name without extension | Load `$AUDIT_PRO_ROOT/profiles/<name>.local.md` |
-| `--codex-only` | flag | Force Codex/GPT-5.6 Sol authority path only. Without an explicit mode, small targets use Codex-only while directories, shell/security/architecture/plan targets, and files with ≥300 lines auto-route cross-model. |
-| `--crossmodel` | flag | Three-lane audit: Claude discovery + GLM 5.2 discovery + Codex/GPT-5.6 Sol final reconciliation. Fails closed if any required lane is unavailable. |
+| `--codex-only` | flag | Force Codex/GPT-6.2 Astra authority path only. Codex-only is the default for every target. External discovery requires an explicit flag and an approved scope. |
+| `--crossmodel` | flag | Three-lane audit: Claude discovery + GLM 5.2 discovery + Codex/GPT-6.2 Astra final reconciliation. Fails closed if any required lane is unavailable. |
 | `--claude-only` | flag | External Claude discovery report only; no final verdict authority unless later reconciled by Codex. |
 | `--glm-only` | flag | External GLM 5.2 discovery report only; no final verdict authority unless later reconciled by Codex. |
 | `--gemini-only` | flag | Deprecated compatibility alias for `--glm-only`; Gemini is never dispatched. |
 | `--tier <tier>` | `LIGHT`, `STANDARD` (default), `DEEP` | Override auto-detected tier |
 | `--auto-fix` | flag | Enable Ralph loop (auto on non-code, requires confirm on code). Works with `--light` too. |
-| `--light` | flag | Single-pass Codex/GPT-5.6 Sol, no external discovery. Combinable with `--auto-fix` for fast convergence loop. |
+| `--light` | flag | Single-pass Codex/GPT-6.2 Astra, no external discovery. Combinable with `--auto-fix` for fast convergence loop. |
 | `--loop` | flag | **Shortcut** for `--light --auto-fix`. Fast audit + fix convergence loop. |
 | `--html` | flag | Generate HTML report after markdown report |
 | `--export openclaw` | legacy flag | Deprecated. OpenClaw export was an external wrapper path and is not bundled in portable Hermes audit-pro. |
@@ -61,7 +63,7 @@ When `--crossmodel` is specified:
    - **GLM 5.2**: `bash $AUDIT_PRO_ROOT/scripts/glm-audit-dispatch.sh --files "..." --tier STANDARD --timeout 300`
    Both scripts handle their own auth checks, retries with exponential backoff, and output validation. If either fails, the cross-model audit fails closed with a `.failed.md` report.
 3. Merge external findings: dedup by `file:line` — same category → keep higher severity; different categories → keep both
-4. Run Codex/GPT-5.6 Sol as final reconciler and verdict authority. External findings are discovery only.
+4. Run Codex/GPT-6.2 Astra as final reconciler and verdict authority. External findings are discovery only.
 5. Codex reconciliation begins with external findings as seed input and must CONFIRM / UPGRADE / DOWNGRADE / DISMISS each material finding.
 6. No Ralph loop on external models themselves — they are one-shot only (Design Decision 13 — no Ralph loop on external models)
 

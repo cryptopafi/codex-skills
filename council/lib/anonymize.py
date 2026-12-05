@@ -28,15 +28,14 @@ from typing import Any
 
 from . import _providers
 from . import vk
-from .runtime import support_provider_key
+from .runtime import support_provider_label
 
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
 
 # Voice-normalizer provider. Non-advisor support routing uses the host runtime:
-# Codex -> GPT-5.6 Sol; Claude Code -> Claude runtime model.
-_VOICE_PROVIDER = support_provider_key()
+# Codex -> GPT-6.2; Claude Code -> Claude runtime model.
 
 # Keys that MAY appear in the anonymized output dicts (letter added by 5c).
 _ALLOWED_OUTPUT_KEYS: frozenset[str] = frozenset({
@@ -72,14 +71,6 @@ _REQUIRED_INPUT_KEYS: frozenset[str] = frozenset({
     "top_risks",
     "critical_blockers",
 })
-
-# Registry key for voice-normalizer provider
-_VOICE_REGISTRY_KEY = _VOICE_PROVIDER
-
-# Price per token for cost accounting (input/output).
-# Fallback pricing; actual prices are loaded from provider registry when present.
-_VOICE_PRICE_IN = _providers.PROVIDER_REGISTRY.get(_VOICE_REGISTRY_KEY, {}).get("price_in", 5.00 / 1_000_000)
-_VOICE_PRICE_OUT = _providers.PROVIDER_REGISTRY.get(_VOICE_REGISTRY_KEY, {}).get("price_out", 20.00 / 1_000_000)
 
 # Load voice-normalizer system prompt once at module import time.
 _PROMPT_PATH = (
@@ -180,6 +171,8 @@ def _voice_normalize_5b(
     if call_provider is None:
         call_provider = _providers.call_provider
 
+    provider = support_provider_label()
+    prices = _providers.PROVIDER_REGISTRY[provider]
     normalized: list[str] = []
     total_in = 0
     total_out = 0
@@ -190,7 +183,7 @@ def _voice_normalize_5b(
             continue
         try:
             result = call_provider(
-                _VOICE_REGISTRY_KEY,
+                provider,
                 _VOICE_SYSTEM_PROMPT,
                 bullet,
                 max_tokens=80,
@@ -215,7 +208,7 @@ def _voice_normalize_5b(
             )
             normalized.append(_local_fingerprint_strip(bullet))
 
-    cost = total_in * _VOICE_PRICE_IN + total_out * _VOICE_PRICE_OUT
+    cost = total_in * prices["price_in"] + total_out * prices["price_out"]
     return normalized, {"in": total_in, "out": total_out, "cost_usd": cost}
 
 

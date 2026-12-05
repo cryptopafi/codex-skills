@@ -22,7 +22,7 @@ from ._providers import (
     TransientProviderError,
     call_provider,
 )
-from .runtime import support_provider_key
+from .runtime import support_provider_label
 
 # ---------------------------------------------------------------------------
 # Schema constants
@@ -40,7 +40,6 @@ logger = logging.getLogger(__name__)
 # Constants
 # ---------------------------------------------------------------------------
 
-_PROVIDER_CHAIN: tuple[str, ...] = (support_provider_key(),)
 
 _BACKOFF_DELAYS: tuple[float, ...] = (1.0, 2.0, 4.0)  # seconds between attempts
 _MAX_ATTEMPTS: int = 3
@@ -90,7 +89,7 @@ def normalize(target: str | pathlib.Path, *, task_id: str) -> dict[str, Any]:
     total_tokens_in = 0
     total_tokens_out = 0
 
-    for provider in _PROVIDER_CHAIN:
+    for provider in (support_provider_label(),):
         result = _try_provider(
             provider=provider,
             system=system_prompt,

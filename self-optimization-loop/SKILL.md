@@ -5,7 +5,7 @@ metadata:
   argument-hint: "<prompt target, queue item, or SOL operation>"
   trigger: /sol
   source_procedure: /Users/pafi/.nexus/procedures/SELF-OPTIMIZATION-LOOP.md
-  model: gpt-5.6-sol
+  model: gpt-6.2-astra
   reasoning_effort: high
 ---
 
@@ -37,6 +37,6 @@ The reference file is an exact copy of the canonical NexusOS procedure from:
 
 ## Codex Model Routing
 
-- Use `gpt-5.6-sol` with `max` reasoning for SOL audits, governance decisions, and final verification.
-- Use `gpt-5.6-sol` with `high` reasoning for bounded prompt-building passes where the audit already supplies the required changes.
-- Treat historical Opus/Sonnet actor names in the imported procedure as role labels when executing in Codex; preserve their authority separation even when both roles use GPT-5.6 Sol.
+- Use `gpt-6.2-astra` with `high` reasoning for SOL audits, governance decisions, and final verification.
+- Use `gpt-6.2-sol` with `high` reasoning for bounded prompt-building passes where the audit already supplies the required changes.
+- Treat historical Opus/Sonnet actor names in the imported procedure as role labels when executing in Codex; preserve their authority separation when both roles run in Codex.

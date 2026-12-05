@@ -174,8 +174,8 @@ def _find_reporter_skill() -> pathlib.Path | None:
 
 
 def _deploy_enabled() -> bool:
-    value = os.environ.get("COUNCIL_REPORTER_DEPLOY", "1").strip().lower()
-    return value not in {"0", "false", "no", "off"}
+    value = os.environ.get("COUNCIL_REPORTER_DEPLOY", "0").strip().lower()
+    return value in {"1", "true", "yes", "on"}
 
 
 def _publish_to_github_pages(

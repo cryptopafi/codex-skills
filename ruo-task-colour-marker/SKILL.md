@@ -2,8 +2,8 @@
 name: ruo-task-colour-marker
 description: "Colour-code and reconcile the RUO Peptides/PeptraLabs task dashboard from Pafi's latest instructions. Use when Pafi asks to mark task colours, update red/yellow/green gate states, classify dashboard tasks from new information, or make the shared task dashboard readable by other agents."
 metadata:
-  model: gpt-5.6-sol
-  reasoning_effort: high
+  model: gpt-6-luna
+  reasoning_effort: medium
 ---
 
 # RUO Task Colour Marker

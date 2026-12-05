@@ -2,7 +2,7 @@
 name: ruo-restock-planner
 description: "Calculate RUO Peptides/PeptraLabs restock recommendations (read-only) from current stock, empirical customer-sale velocity, open restocks, a conservative single-number lead time, COA economic-batch floor, 2-year shelf-life cap, and a Bucharest/Ibiza transfer-first gate. Use for weekly reorder planning, after a customer order to decide whether to restock, or when Pafi asks what to order next. ANTI-PATTERN: Do not create supplier orders or mutate Supabase; do not treat staff/internal transfers, gifts, losses, or supplier substitutions as customer demand; do not use per-patient protocol vials as an aggregate rate or fold assumed stack demand into the default recommendation."
 metadata:
-  model: gpt-5.6-sol
+  model: gpt-6.2-sol
   reasoning_effort: high
   version: "1.4.6"
 ---

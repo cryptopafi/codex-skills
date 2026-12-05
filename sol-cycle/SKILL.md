@@ -3,7 +3,7 @@ name: sol-cycle
 description: "Run one Self-Optimization Loop queue item through audit, validation, auto-mode or approval, patch application, Cortex save, and manifest update. Use when Pafi asks for sol-cycle or one SOL optimization cycle. ANTI-PATTERN: Do not use for general prompt optimization; use opt."
 metadata:
   argument-hint: "[--dry-run] [--force-human] [--force-auto]"
-  model: gpt-5.6-sol
+  model: gpt-6.2-sol
   reasoning_effort: high
   version: "1.0.2-portable-v0"
 ---

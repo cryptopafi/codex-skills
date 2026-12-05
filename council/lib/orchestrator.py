@@ -32,6 +32,7 @@ from . import (
     workspace,
 )
 from .cost_meter import CostMeter
+from .codex_models import accessible_models, effective_model
 from .runtime import support_provider_label
 
 # ---------------------------------------------------------------------------
@@ -219,11 +220,17 @@ def run_council(
     if min_quorum not in _VALID_MIN_QUORUMS:
         raise ValueError(f"min_quorum must be in {sorted(_VALID_MIN_QUORUMS)}, got {min_quorum!r}")
 
+    accessible_models.cache_clear()
     # FIX-H2: enforce 3-vendor diversity before spending any budget
     _enforce_vendor_diversity()
 
     # FIX-C1: preflight credential check — fail loudly before spending any budget.
     # bypass=force_test so the acceptance-test harness (mocked providers) runs without credentials.
+    model_routes = {
+        "openai_advisor": effective_model(advisor_gpt.PROVIDER_KEY),
+        "preparation": support_provider_label(),
+        "reconciliation": support_provider_label(deliberation=True),
+    }
     preflight_warnings = _preflight_provider_check(depth, min_quorum, bypass=force_test)
     for w in preflight_warnings:
         sys.stderr.write(f"[orchestrator] {w}\n")
@@ -246,6 +253,7 @@ def run_council(
         )
 
     stages: dict[str, Any] = {
+        "model_routes": model_routes,
         "triage": None,
         "normalize": None,
         "advisors": [],
@@ -449,7 +457,7 @@ def run_council(
         meter.add_raw(
             cost_usd=float(reconcile_result.get("cost_usd", 0.0)),
             step="reconcile",
-            label=support_provider_label(),
+            label=support_provider_label(deliberation=True),
         )
         stages["reconcile"] = reconcile_result
 

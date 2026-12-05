@@ -1,9 +1,9 @@
 ---
 name: ralplan
-description: "Consensus architectural planning — a GPT-5.6 Sol/high planner drafts RALPLAN-DR, two parallel GPT-5.6 Sol/max auditors critique it, and a Sol/max reconciler produces the final verdict. Output saved to ~/.nexus/workspace/plans/{name}.md. Default SHORT mode; pass '--deliberate' for pre-mortem + expanded test plan. Auto-invoked by TECH when Source Plan is missing. Triggers: 'ralplan', 'consensus plan', 'plan this properly', 'architect this', 'plan with review', 'planifică asta', 'plan consensual'. NOT for: prompt optimization (promptforge-scope), research (delphi), Q&A."
+description: "Consensus architectural planning — a GPT-6.2 Astra/high planner drafts RALPLAN-DR, two parallel GPT-6.2 Astra/high auditors critique it, and a Astra/high reconciler produces the final verdict. Output saved to ~/.nexus/workspace/plans/{name}.md. Default SHORT mode; pass '--deliberate' for pre-mortem + expanded test plan. Auto-invoked by TECH when Source Plan is missing. Triggers: 'ralplan', 'consensus plan', 'plan this properly', 'architect this', 'plan with review', 'planifică asta', 'plan consensual'. NOT for: prompt optimization (promptforge-scope), research (delphi), Q&A."
 metadata:
   user-invocable: true
-  model: gpt-5.6-sol
+  model: gpt-6.2-astra
   reasoning_effort: high
 allowed-tools: Read, Write, Bash, Task
 ---
@@ -12,7 +12,7 @@ allowed-tools: Read, Write, Bash, Task
 
 Produces a plan that three agents have reviewed before any code is written.
 
-Codex executions inherit the host thread model. The supported default is `gpt-5.6-sol`
+Codex executions inherit the host thread model. The recommended route is `gpt-6.2-astra`
 with `high` reasoning; use `max` for the two audit lanes and final reconciliation when
 the available subagent/CLI surface supports a per-lane override.
 
@@ -30,7 +30,7 @@ the available subagent/CLI surface supports a per-lane override.
 
 ## Execution
 
-### Step 1 — Draft Plan (general-purpose subagent, GPT-5.6 Sol/high)
+### Step 1 — Draft Plan (general-purpose subagent, GPT-6.2 Astra/high)
 
 Dispatch `subagent_type: "general-purpose"` with this system prompt embedded in the message:
 
@@ -85,7 +85,7 @@ EXIT_CODE=$?
 - `exit 0` (even with warnings printed): proceed — warnings are informational
 - `exit ≥1`: STOP. Show the error output. Fix the plan (re-invoke Step 1 subagent with error as context). Re-run preflight. Do NOT proceed to audit with exit ≥1.
 
-### Step 3 — Parallel Audit (single message, two GPT-5.6 Sol/max Task calls)
+### Step 3 — Parallel Audit (single message, two GPT-6.2 Astra/high Task calls)
 
 Launch BOTH in a single assistant message turn:
 
@@ -95,7 +95,7 @@ Launch BOTH in a single assistant message turn:
 **Task B**: `subagent_type: "forge-auditor-b"`, prompt:
 `FORGE-AUDIT-B plan at {plan_path}. Tier: DEEP. Pragmatic lens: will this plan work in real NexusOS? Flag over-engineering, missing edge cases, integration risks with existing agents. Return full NPLF report.`
 
-### Step 4 — Reconcile (GPT-5.6 Sol/max)
+### Step 4 — Reconcile (GPT-6.2 Astra/high)
 
 Dispatch `subagent_type: "audit-reconciler"` with both reports concatenated as input.
 

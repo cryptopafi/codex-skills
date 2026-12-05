@@ -3,8 +3,8 @@ name: brand-harvest
 description: "Harvest ALL design elements from a target website at maximum fidelity for banner/ad production. Extracts logos (SVG/PNG variants), color palette (hex + CSS vars + gradients), typography (font families, weights, @font-face URLs), spacing tokens, button/CTA styles, hero imagery, multi-breakpoint screenshots. Outputs brand-kit.json (W3C Design Tokens spec) + asset directory ready for gpt-image-banner. Use when starting custom banner production for a new brand/site (Casino Rewards, SMSads creative work). Trigger signals: 'harvest [site]', 'extract brand from [url]', 'brand kit [domain]', 'get design tokens from [site]', 'scrape [site] for banner production'. ANTI-PATTERN: Not for code audit, SEO, content scraping, or competitive intel — use apify-competitor-intelligence or apify-market-research instead."
 metadata:
   argument-hint: "<url> [--breakpoints 375,768,1440] [--output-dir path] [--tools firecrawl,project-wallace,playwright]"
-  model: gpt-5.6-sol
-  reasoning_effort: high
+  model: gpt-6.1-terra
+  reasoning_effort: medium
   version: "0.1.0"
 ---
 

@@ -1,8 +1,7 @@
 """
 ledger.py — Privacy-hardened writeback for /council pipeline (Step 8).
 
-Sinks: local disk (always) + Cortex (always) + Notion (STRONG_PASS/BLOCK only)
-       + Telegram via Lis (always best-effort).
+The local ledger retains the report. Telegram delivery requires an explicit opt-in.
 
 AC-12: grep BEFORE remote sinks. Any reasoning_chain in non-raw files -> FAIL_DISK.
 """
@@ -20,6 +19,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from . import vk
+from .runtime import telegram_delivery_enabled
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -34,9 +34,6 @@ def _default_council_base() -> pathlib.Path:
 
 
 _COUNCIL_BASE = _default_council_base()
-_CORTEX_URL = os.environ.get("COUNCIL_CORTEX_URL", "http://localhost:6400/api/store")
-_CORTEX_COLLECTION = "sessions"
-_CORTEX_MAX_TEXT = 8000
 _NOTION_TIERS = {"STRONG_PASS", "BLOCK"}
 _ADVISOR_LABELS = ("A", "B", "C")
 
@@ -69,7 +66,7 @@ def write_ledger(
     keep_chains: bool = False,
 ) -> dict:
     """
-    Persist all council artifacts to 4 sinks with privacy hardening.
+    Persist local council artifacts and any explicitly requested delivery.
 
     Returns a status dict with workspace_dir, files_written, cortex_id,
     notion_url, telegram_sent, privacy_audit, status, errors.
@@ -207,34 +204,10 @@ def write_ledger(
         if reporter_err:
             warnings["reporter"] = reporter_err
 
-    # --- 6. Cortex sink (always, best-effort) --------------------------------
+    # Values used for the optional delivery and verdict classification.
     tier = reconciler_result.get("tier", "UNKNOWN")
     confidence = float(reconciler_result.get("confidence", 0.0))
     verdict_md = reconciler_result.get("verdict_md", "")
-    cortex_text = verdict_md[:_CORTEX_MAX_TEXT]
-    cortex_metadata = {
-        "type": "council-verdict",
-        "procedure": "PROC-COUNCIL-DESIGN-001",
-        "rule_id": "Pending",
-        "has_enforcement_loop": True,
-        "forge_version": "1.4",
-        "council_task_id": council_task_id,
-        "tier": tier,
-        "confidence": confidence,
-        "advisor_count": 3,
-        "tags": ["council", "multi-model", "deliberation", tier.lower()],
-        "ts_iso": datetime.now(timezone.utc).isoformat(),
-        "cost_usd": cost_meter_total,
-    }
-    cortex_payload = {
-        "collection": _CORTEX_COLLECTION,
-        "text": cortex_text,
-        "metadata": cortex_metadata,
-    }
-    cortex_id, cortex_err = _write_cortex(cortex_payload, cortex_metadata)
-    if cortex_err:
-        errors["cortex"] = cortex_err
-
     # --- 7. Notion sink (STRONG_PASS / BLOCK only) --------------------------
     if tier in _NOTION_TIERS:
         dissent_md = reconciler_result.get("dissent_md", "")
@@ -244,15 +217,16 @@ def write_ledger(
         elif notion_err:
             errors["notion"] = notion_err
 
-    # --- 8. Telegram sink (always, best-effort) -----------------------------
-    try:
-        sent, tg_err = _send_telegram(council_task_id, tier, confidence, cost_meter_total)
-        telegram_sent = sent
-        if tg_err:
-            errors["telegram"] = tg_err
-    except Exception as exc:
-        telegram_sent = False
-        errors["telegram"] = str(exc)
+    # Telegram is an explicit opt-in, including when credentials are present.
+    if telegram_delivery_enabled():
+        try:
+            sent, tg_err = _send_telegram(council_task_id, tier, confidence, cost_meter_total)
+            telegram_sent = sent
+            if tg_err:
+                errors["telegram"] = tg_err
+        except Exception as exc:
+            telegram_sent = False
+            errors["telegram"] = str(exc)
 
     # --- 9. 30-day workspace purge (idempotent) ------------------------------
     try:
@@ -261,19 +235,7 @@ def write_ledger(
         pass  # purge failure is non-fatal (broaden beyond OSError for safety)
 
     # --- 10. Determine status -----------------------------------------------
-    # FIX-M2: distinguish Cortex-only partial from other partials
-    if cortex_id is None and "cortex" in errors:
-        import sys as _sys
-        _sys.stderr.write("[ledger] Cortex unavailable — skipping Cortex writeback.\n")
-
-    if errors:
-        only_cortex_error = set(errors.keys()) == {"cortex"}
-        if only_cortex_error and cortex_id is None:
-            status = "PARTIAL_NO_CORTEX"
-        else:
-            status = "PARTIAL"
-    else:
-        status = "OK"
+    status = "PARTIAL" if errors else "OK"
 
     # FIX-C2: emit "completed" (even on PARTIAL — ledger ran to end)
     vk.emit(
@@ -509,29 +471,6 @@ def _ac12_target_files(
 # ---------------------------------------------------------------------------
 # Helpers — remote sinks
 # ---------------------------------------------------------------------------
-def _write_cortex(
-    payload: dict, metadata: dict  # noqa: ARG001
-) -> tuple[str | None, str | None]:
-    """
-    POST to localhost:6400/api/store. Returns (cortex_id, error).
-    Never raises into caller.
-    """
-    try:
-        data = json.dumps(payload).encode("utf-8")
-        req = urllib.request.Request(
-            _CORTEX_URL,
-            data=data,
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
-            cid = body.get("id") or body.get("cortex_id") or body.get("uuid")
-            return (str(cid) if cid else None, None)
-    except Exception as exc:
-        return (None, str(exc))
-
-
 def _write_notion(
     tier: str,
     verdict_md: str,
@@ -544,8 +483,7 @@ def _write_notion(
 
     FIX-H6 (v1.0.1 stub): Notion MCP (Model Context Protocol) integration is
     deferred to v1.1. This function returns a visible non-fatal warning.
-    STRONG_PASS and BLOCK verdicts still receive Telegram + Cortex + filesystem
-    records. v1.0 keeps Notion as a no-op stub so missing Notion MCP does not
+    STRONG_PASS and BLOCK verdicts still receive local filesystem records. v1.0 keeps Notion as a no-op stub so missing Notion MCP does not
     mark otherwise successful ledgers as PARTIAL.
     """
     try:

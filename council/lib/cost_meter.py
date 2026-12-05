@@ -15,6 +15,8 @@ import tempfile
 import urllib.request
 import urllib.error
 from datetime import datetime, timezone
+
+from .runtime import telegram_delivery_enabled
 from typing import Any
 
 from . import _providers
@@ -292,7 +294,7 @@ class CostMeter:
         Fires Telegram alert if cap breached (idempotent — once per instance).
         """
         if self._total > self._cap:
-            if not self._alert_fired:
+            if telegram_delivery_enabled() and not self._alert_fired:
                 self._alert_fired = True
                 try:
                     _send_telegram_alert(

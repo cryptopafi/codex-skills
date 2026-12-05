@@ -40,6 +40,7 @@ from . import vk
 from . import advisor_gemini
 from . import advisor_opus
 from . import advisor_gpt
+from .codex_models import effective_model
 from ._providers import PROVIDER_REGISTRY
 
 
@@ -50,7 +51,8 @@ from ._providers import PROVIDER_REGISTRY
 _ADVISOR_MODULES: dict[str, Any] = {
     "gemini-3.1-pro": advisor_gemini,
     "opus-4-8": advisor_opus,
-    "gpt-5.6-sol": advisor_gpt,
+    advisor_gpt.PROVIDER_KEY: advisor_gpt,
+    "gpt-6-astra": advisor_gpt,
 }
 
 
@@ -356,11 +358,14 @@ def _call_advisor_with_revision(
     """
     Re-invoke the advisor lane with a REVISION prompt.
 
-    Uses the original advisor's provider_key (gemini-3.1-pro/opus-4-8/gpt-5.6-sol).
+    Uses the original advisor's provider_key (gemini-3.1-pro/opus-4-8/gpt-6.2-astra).
     System prompt loaded from prompts/debate-revisor.md.
     Returns a new advisor dict (same shape as advisor_*.advise()).
     """
     provider_key: str = original_advisor_result.get("advisor", "")
+    if provider_key == "gpt-5.6-sol":
+        provider_key = advisor_gpt.PROVIDER_KEY
+    provider_key = effective_model(provider_key)
     advisor_module = _ADVISOR_MODULES.get(provider_key)
     if advisor_module is None:
         raise ValueError(
@@ -620,9 +625,9 @@ def _get_max_reasoning_kwargs(provider_key: str) -> dict:
         return {"thinking_config": {"thinking_level": "high"}}
     elif provider_key == "opus-4-8":
         return {"thinking": {"type": "enabled", "effort": "high"}}
-    elif provider_key == "gpt-5.6-sol":
+    elif provider_key in (advisor_gpt.PROVIDER_KEY, "gpt-6-astra"):
         return {
-            "reasoning": {"effort": "max"},
+            "reasoning": {"effort": "high"},
             "text": {"verbosity": "high"},
             "_use_responses_api": True,
         }

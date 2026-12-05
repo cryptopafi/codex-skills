@@ -3,8 +3,8 @@ name: banner-critique
 description: "Vision-based design critique for banners, creatives, or any rendered visual. Use AFTER any banner production step and BEFORE showing the user. Reads the image through Codex vision and scores it on 5 axes (readability, hierarchy, depth, brand fit, professional polish), returns top 3 issues + 3 specific fixes + PASS/REVIEW/FAIL verdict. Use when user says '/banner-critique', 'critique this banner', 'rate this design', or as a self-check gate before delivery. ANTI-PATTERN: do not use for code review (use code-review), text review (use audit-pro), or non-visual outputs."
 metadata:
   argument-hint: "<image_path> [--brand <code>] [--target-size <WxH>] [--reference <path>]"
-  model: gpt-5.6-sol
-  reasoning_effort: high
+  model: gpt-6.2-sol
+  reasoning_effort: medium
   version: "1.0.0"
 ---
 

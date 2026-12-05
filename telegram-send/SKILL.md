@@ -2,8 +2,8 @@
 name: telegram-send
 description: "Send Telegram messages/documents with dry-run, MTProto session safety, Pafi copy, SHA/message-ID delivery logs, and reusable scripts. Use when asked to send, forward, deliver, DM, or Telegram a message/file to named people or handles from Codex. ANTI-PATTERN: Do not use for Slack/email/WhatsApp, unauthorised external outreach, or casual reply drafting without sending."
 metadata:
-  model: gpt-5.6-sol
-  reasoning_effort: high
+  model: gpt-6.2-sol
+  reasoning_effort: medium
   forge_version: "2.1"
   version: "1.0.0"
 ---

@@ -1,7 +1,7 @@
 # advisor-council — /council Skill  `v1.0.7`
 
-`/council` runs a three-model max-reasoning council (Ollama Cloud GLM 5.2, Claude
-Opus 4.8, GPT-5.6 Sol) against a brief, anonymizes and voice-normalizes all three
+`/council` runs a three-model council (Ollama Cloud GLM 5.2, Claude
+Opus 4.8, GPT-6.2 Astra) against a brief, anonymizes and voice-normalizes all three
 advisor outputs, then passes them to a runtime-native reconciler that synthesizes a
 single tier-stamped verdict while preserving documented dissent. If one primary
 advisor lane is unavailable after retry, the orchestrator tries fallback
@@ -16,8 +16,8 @@ mitigations are mandatory in every run.
 
 `/council` audits ideas, business proposals, development plans, and strategic
 decisions that carry real consequence or irreversibility. Three advisors from
-different model families independently review the same brief at maximum
-reasoning intensity, without seeing each other's output. Their responses are
+different model families independently review the same brief at their configured
+reasoning effort, without seeing each other's output. Their responses are
 anonymized and passed to a reconciler that identifies agreement zones, split
 zones, and any critical blockers before returning a final verdict tier. The
 final verdict also includes Perplexity-style explainability sections: each
@@ -92,7 +92,7 @@ Step 3 — Normalize (runtime-native support model)
 Step 4 — Parallel advisors (200s timeout at standard depth)
    Lane A (Ollama Cloud GLM 5.2, num_ctx=131072): PASS conf=0.82
    Lane B (Opus 4.8, thinking.effort=high): REVISE conf=0.71
-   Lane C (GPT-5.6 Sol, reasoning.effort=max): PASS conf=0.78
+   Lane C (GPT-6.2 Astra, reasoning.effort=high): PASS conf=0.78
 
 Step 5 — Anonymize (5a strip + 5b runtime voice-norm + 5c shuffle)
    reasoning_chain dropped from all disk-bound dicts
@@ -109,8 +109,7 @@ Step 7 — Debate: skipped (depth=standard; runs only at depth=deep)
 
 Step 8 — Ledger writeback
    Local: 9 files at ~/.nexus/workspace/council/council-20260519-2010-x9k2/
-   Cortex: <uuid>
-   Telegram via Lis: "🏛 council-20260519-2010 PASS conf=0.74 cost=$4.82"
+   With explicit Telegram opt-in: "🏛 council-20260519-2010 PASS conf=0.74 cost=$4.82"
    Notion: skipped (not STRONG_PASS or BLOCK)
 
 Total: $4.82 / $6.00 cap. Wall-clock 187s.
@@ -138,7 +137,7 @@ and Perplexity-style sections: `Substantive Answer`, `Where Models Agree`,
 
 - Default mode: NO `reasoning_chain` is written anywhere on disk after invocation completes.
 - `--keep-chains`: raw chains persist with chmod 600 per file, parent dir chmod 700, and auto-purge after 7 days (controlled by `keep_chains_retention_days` in frontmatter).
-- Cortex and Notion writebacks ALWAYS strip chains regardless of `--keep-chains`.
+- The local ledger strips private chains from its report.
 - AC-12 test verifies default behavior: `find ~/.nexus/workspace/council -exec grep -l reasoning_chain {} \;` must return empty in a default run.
 - Explainability sections are built from public advisor fields only: verdict,
   confidence, strengths, risks, blockers, `direct_answer_md`, agreement zones,
@@ -177,13 +176,13 @@ Runtime dependencies:
 
 Optional overrides:
 - `COUNCIL_RUNTIME=codex|claude-code` selects the support runtime explicitly.
-  `.agents` and `.codex` installs intentionally default to Codex/GPT-5.6 Sol;
+  `.agents` and `.codex` installs intentionally default to Codex/GPT-6.2 Sol for preparation and GPT-6.2 Astra for synthesis;
   `.claude` installs default to Claude Code/Opus 4.8.
 - `COUNCIL_SUPPORT_PROVIDER=<provider-key>` overrides support calls only.
 - `COUNCIL_WORKSPACE_DIR=<path>` overrides verdict/workspace output.
 - `COUNCIL_STATE_DIR=<path>` or `COUNCIL_DAILY_SPEND_PATH=<file>` overrides
   daily spend state.
-- `COUNCIL_CORTEX_URL=<url>` overrides Cortex writeback.
+- The ledger stays local by default. `COUNCIL_TELEGRAM_ENABLED=1` enables explicitly requested Telegram delivery. `COUNCIL_REPORTER_DEPLOY=1` enables explicitly requested GitHub Pages publication.
 - `COUNCIL_VPS2_SECRETS=<file>` overrides the optional Telegram sink secret
   file.
 
@@ -200,11 +199,11 @@ These are known, documented constraints — not aspirational gaps. Do not work
 around them silently.
 
 - **Sequential advisor calls:** Step 4 calls the three advisors one at a time. Parallel dispatch is the v1.1 roadmap item; it would save approximately 60% of wall-clock time at standard depth.
-- **Runtime support routing:** Triage, brief normalization, voice normalization, and reconciliation use the host runtime model: GPT-5.6 Sol for Codex/.agents, Claude runtime for Claude Code. Only the three advisor/auditor lanes remain fixed multi-vendor lanes.
+- **Runtime support routing:** Codex uses GPT-6.2 Sol for triage, brief preparation and voice normalization, and GPT-6.2 Astra at high effort for reconciliation. Claude Code uses its configured support provider. The Codex CLI catalog determines access. If the preferred model is absent, Astra roles use GPT-6 Astra and Sol roles use GPT-6.1 Sol.
 - **Reconciler family tradeoff:** The reconciler is runtime-native, so it can share a family with one advisor lane. Anonymization mitigates but does not eliminate this correlated-bias risk.
 - **Support-model fallback remains limited:** Advisor lanes now have GLM/DeepSeek
   fallbacks, but if the host runtime support model is unreachable, triage,
   normalization, anonymization, and reconciliation can still fail. v1.1 adds a
   warm-pool fallback for support routing.
 - **Western/English training bias:** All three advisor models are trained primarily on Western and English-language corpora. Confidence scores on non-Western strategic decisions should be treated with documented skepticism.
-- **Notion writeback is a stub (v1.0.4):** `_write_notion` always returns `notion_mcp_unavailable`. STRONG_PASS and BLOCK verdicts still receive Telegram + Cortex + filesystem records. Full Notion MCP (Model Context Protocol) integration ships in v1.1.
+- **Notion writeback is a stub (v1.0.4):** `_write_notion` always returns `notion_mcp_unavailable`. STRONG_PASS and BLOCK verdicts retain local filesystem records. Full Notion MCP (Model Context Protocol) integration ships in v1.1.

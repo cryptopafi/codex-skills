@@ -34,20 +34,12 @@ from . import _providers
 from . import vk
 from ._advisor_common import _BACKOFF_DELAYS, _MAX_ATTEMPTS, _strip_markdown_fences
 from .anonymize import _FORBIDDEN_OUTPUT_KEYS
-from .runtime import support_provider_key
+from .runtime import support_provider_label
 
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
 
-_RECONCILER_PROVIDER_KEY = support_provider_key()
-_OPUS_PROVIDER_KEY = _RECONCILER_PROVIDER_KEY  # backwards-compatible internal name
-
-# Reconciler pricing from PROVIDER_REGISTRY
-_RECONCILER_PRICE_IN = _providers.PROVIDER_REGISTRY.get(_RECONCILER_PROVIDER_KEY, {}).get("price_in", 5.00 / 1_000_000)
-_RECONCILER_PRICE_OUT = _providers.PROVIDER_REGISTRY.get(_RECONCILER_PROVIDER_KEY, {}).get("price_out", 20.00 / 1_000_000)
-_OPUS_PRICE_IN = _RECONCILER_PRICE_IN  # backwards-compatible internal name
-_OPUS_PRICE_OUT = _RECONCILER_PRICE_OUT
 
 # Valid tier values
 _VALID_TIERS = frozenset({
@@ -846,9 +838,10 @@ def reconcile(
     # -------------------------------------------------------------------------
     # Call runtime support model with high reasoning, exp-backoff retry
     # -------------------------------------------------------------------------
-    opus_entry = _providers.PROVIDER_REGISTRY.get(_RECONCILER_PROVIDER_KEY, {})
-    price_in = opus_entry.get("price_in", _OPUS_PRICE_IN)
-    price_out = opus_entry.get("price_out", _OPUS_PRICE_OUT)
+    provider = support_provider_label(deliberation=True)
+    opus_entry = _providers.PROVIDER_REGISTRY[provider]
+    price_in = opus_entry["price_in"]
+    price_out = opus_entry["price_out"]
 
     last_error: str | None = None
     attempt = 0
@@ -875,12 +868,12 @@ def reconcile(
                 )
 
             response = _providers.call_provider(
-                _RECONCILER_PROVIDER_KEY,
+                provider,
                 system_prompt,
                 call_user,
                 max_tokens=8192,
                 temperature=0.2,
-                reasoning={"effort": "max"},
+                reasoning={"effort": "high"},
                 text={"verbosity": "high"},
             )
             text = response.get("text", "")
@@ -974,12 +967,12 @@ def reconcile(
             )
             try:
                 response2 = _providers.call_provider(
-                    _RECONCILER_PROVIDER_KEY,
+                    provider,
                     system_prompt,
                     retry_user,
                     max_tokens=8192,
                     temperature=0.2,
-                    reasoning={"effort": "max"},
+                    reasoning={"effort": "high"},
                     text={"verbosity": "high"},
                 )
                 text2 = response2.get("text", "")
@@ -1089,12 +1082,12 @@ def reconcile(
                 f"[INSTRUCTION: {split_retry_note}.]"
             )
             response_split = _providers.call_provider(
-                _RECONCILER_PROVIDER_KEY,
+                provider,
                 system_prompt,
                 split_retry_user,
                 max_tokens=8192,
                 temperature=0.2,
-                reasoning={"effort": "max"},
+                reasoning={"effort": "high"},
                 text={"verbosity": "high"},
             )
             text_split = response_split.get("text", "")

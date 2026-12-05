@@ -69,29 +69,59 @@ if ! grep -q 'REDACTED_SSH_KEY_PATH' "${TMPDIR:-/tmp}/audit-pro-sanitize-smoke.t
   exit 1
 fi
 
+# The CLI catalog can differ from the desktop model catalog; keep this smoke offline.
+catalog_dir=$(mktemp -d "${TMPDIR:-/tmp}/audit-pro-catalog.XXXXXX")
+trap 'rm -rf "$catalog_dir"' EXIT
+export CODEX_BIN="$catalog_dir/codex"
+cat >"$CODEX_BIN" <<'CATALOG_STUB'
+#!/usr/bin/env bash
+[[ "$*" == "debug models" ]] || exit 1
+printf '%s\n' "$AUDIT_TEST_CATALOG"
+CATALOG_STUB
+chmod +x "$CODEX_BIN"
+unset AUDIT_PRO_CODEX_MODEL AUDIT_PRO_CODEX_REASONING_EFFORT
+astra62='{"slug":"gpt-6.2-astra","visibility":"list","supported_reasoning_levels":[{"effort":"high"}]}'
+astra6='{"slug":"gpt-6-astra","visibility":"list","supported_reasoning_levels":[{"effort":"high"}]}'
+export AUDIT_TEST_CATALOG="{\"models\":[$astra6,$astra62]}"
+
 "$AUDIT_PRO_ROOT/scripts/audit-pro.sh" "$AUDIT_PRO_ROOT/SKILL.md" --dry-run >"${TMPDIR:-/tmp}/audit-pro-dry-run.txt"
 if ! grep -q 'Mode:[[:space:]]*codex' "${TMPDIR:-/tmp}/audit-pro-dry-run.txt"; then
   echo "audit-pro dry-run did not default to codex mode" >&2
   exit 1
 fi
-if ! grep -q 'Codex model:[[:space:]]*gpt-5.6-sol' "${TMPDIR:-/tmp}/audit-pro-dry-run.txt"; then
-  echo "audit-pro dry-run did not default to gpt-5.6-sol" >&2
+if ! grep -q 'Codex model:[[:space:]]*gpt-6[.]2-astra$' "${TMPDIR:-/tmp}/audit-pro-dry-run.txt"; then
+  echo "audit-pro dry-run did not default to gpt-6.2-astra" >&2
   exit 1
 fi
-if ! grep -q 'Codex reasoning:[[:space:]]*max' "${TMPDIR:-/tmp}/audit-pro-dry-run.txt"; then
-  echo "audit-pro dry-run did not default to max reasoning" >&2
+if ! grep -q 'Codex reasoning:[[:space:]]*high$' "${TMPDIR:-/tmp}/audit-pro-dry-run.txt"; then
+  echo "audit-pro dry-run did not default to high reasoning" >&2
   exit 1
 fi
+AUDIT_TEST_CATALOG="{\"models\":[$astra6]}" "$AUDIT_PRO_ROOT/scripts/audit-pro.sh" "$AUDIT_PRO_ROOT/SKILL.md" --dry-run >"$catalog_dir/fallback" 2>"$catalog_dir/diagnostic"
+grep -q 'Codex model:[[:space:]]*gpt-6-astra$' "$catalog_dir/fallback"
+grep -q 'gpt-6.2-astra is unavailable' "$catalog_dir/diagnostic"
+if AUDIT_TEST_CATALOG='{"models":[]}' "$AUDIT_PRO_ROOT/scripts/audit-pro.sh" "$AUDIT_PRO_ROOT/SKILL.md" --crossmodel --dry-run >"$catalog_dir/missing" 2>&1; then
+  echo "missing Astra models did not block the authority route" >&2
+  exit 1
+fi
+grep -q 'offers neither' "$catalog_dir/missing"
+# The portable runtime also honors a caller-selected model and reasoning effort.
+AUDIT_PRO_CODEX_MODEL=gpt-6.2-sol AUDIT_PRO_CODEX_REASONING_EFFORT=medium \
+  "$AUDIT_PRO_ROOT/scripts/audit-pro.sh" "$AUDIT_PRO_ROOT/SKILL.md" --dry-run >"${TMPDIR:-/tmp}/audit-pro-override.txt"
+grep -q 'Codex model:[[:space:]]*gpt-6[.]2-sol$' "${TMPDIR:-/tmp}/audit-pro-override.txt"
+grep -q 'Codex reasoning:[[:space:]]*medium$' "${TMPDIR:-/tmp}/audit-pro-override.txt"
+
 if grep -q '/audit ' "${TMPDIR:-/tmp}/audit-pro-dry-run.txt"; then
   echo "audit-pro dry-run leaked slash-command dispatch in portable mode" >&2
   exit 1
 fi
 
-"$AUDIT_PRO_ROOT/scripts/audit-pro.sh" "$AUDIT_PRO_ROOT/scripts/model-availability.sh" --dry-run >"${TMPDIR:-/tmp}/audit-pro-auto-route.txt"
-if ! grep -q 'Mode:[[:space:]]*crossmodel' "${TMPDIR:-/tmp}/audit-pro-auto-route.txt"; then
-  echo "bash target did not auto-route to crossmodel" >&2
-  exit 1
-fi
+for target in "$AUDIT_PRO_ROOT" "$AUDIT_PRO_ROOT/scripts/model-availability.sh"; do
+  "$AUDIT_PRO_ROOT/scripts/audit-pro.sh" "$target" --dry-run >"${TMPDIR:-/tmp}/audit-pro-auto-route.txt"
+  grep -q 'Mode:[[:space:]]*codex$' "${TMPDIR:-/tmp}/audit-pro-auto-route.txt"
+done
+"$AUDIT_PRO_ROOT/scripts/audit-pro.sh" "$AUDIT_PRO_ROOT/SKILL.md" --crossmodel --dry-run >"${TMPDIR:-/tmp}/audit-pro-crossmodel.txt"
+grep -q 'Mode:[[:space:]]*crossmodel$' "${TMPDIR:-/tmp}/audit-pro-crossmodel.txt"
 
 "$AUDIT_PRO_ROOT/scripts/audit-pro.sh" "$AUDIT_PRO_ROOT/SKILL.md" --glm-only --dry-run >"${TMPDIR:-/tmp}/audit-pro-glm-dry-run.txt"
 if ! grep -q 'Mode:[[:space:]]*glm' "${TMPDIR:-/tmp}/audit-pro-glm-dry-run.txt"; then

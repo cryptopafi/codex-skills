@@ -44,6 +44,7 @@ import requests
 
 logger = logging.getLogger(__name__)
 
+from .codex_models import effective_model
 from ._oauth import codex_auth_present  # noqa: F401 — module-level for monkeypatching
 
 try:
@@ -80,11 +81,11 @@ class PermanentProviderError(Exception):
 
 PROVIDER_REGISTRY: dict[str, dict[str, Any]] = {
     "gpt-5.5-nano": {
-        # Legacy key kept for old normalizer tests; routed to GPT-5.6 Sol.
+        # Legacy key kept for old normalizer tests; routed to GPT-6.2 Sol.
         "vendor": "openai",
-        "model_id": "gpt-5.6-sol",
-        "price_in": 5.00 / 1e6,
-        "price_out": 30.00 / 1e6,
+        "model_id": "gpt-6.2-sol",
+        "price_in": 2.00 / 1e6,
+        "price_out": 10.00 / 1e6,
     },
     "gemini-2.5-flash": {
         "vendor": "google",
@@ -93,20 +94,20 @@ PROVIDER_REGISTRY: dict[str, dict[str, Any]] = {
         "price_out": 1.05 / 1e6,
     },
     # --- Legacy utility aliases kept for older tests/codepaths ---
-    # Runtime support routing must still go through OpenAI/Codex GPT-5.6 Sol.
+    # Runtime support routing must still go through OpenAI/Codex GPT-6.2 Sol.
     # Do not point these aliases at Haiku/Sonnet/Gemini unless advisor lanes
     # explicitly require it.
     "sonnet-4-6": {
         "vendor": "openai",
-        "model_id": "gpt-5.6-sol",
-        "price_in": 5.00 / 1e6,
-        "price_out": 30.00 / 1e6,
+        "model_id": "gpt-6.2-sol",
+        "price_in": 2.00 / 1e6,
+        "price_out": 10.00 / 1e6,
     },
     "haiku-4-5": {
         "vendor": "openai",
-        "model_id": "gpt-5.6-sol",
-        "price_in": 5.00 / 1e6,
-        "price_out": 30.00 / 1e6,
+        "model_id": "gpt-6.2-sol",
+        "price_in": 2.00 / 1e6,
+        "price_out": 10.00 / 1e6,
     },
     # --- Advisor lane models (Tasks 4-6, max-reasoning) ---
     "gemini-3.1-pro": {
@@ -121,11 +122,31 @@ PROVIDER_REGISTRY: dict[str, dict[str, Any]] = {
         "price_in": 5.00 / 1e6,
         "price_out": 25.00 / 1e6,
     },
-    "gpt-5.6-sol": {
+    # Standard short-context USD estimates per token for Codex OAuth usage.
+    # https://developers.openai.com/api/docs/pricing
+    "gpt-6-astra": {
         "vendor": "openai",
-        "model_id": "gpt-5.6-sol",
-        "price_in": 5.00 / 1e6,
-        "price_out": 30.00 / 1e6,
+        "model_id": "gpt-6-astra",
+        "price_in": 10.00 / 1e6,
+        "price_out": 50.00 / 1e6,
+    },
+    "gpt-6.1-sol": {
+        "vendor": "openai",
+        "model_id": "gpt-6.1-sol",
+        "price_in": 2.00 / 1e6,
+        "price_out": 10.00 / 1e6,
+    },
+    "gpt-6.2-astra": {
+        "vendor": "openai",
+        "model_id": "gpt-6.2-astra",
+        "price_in": 8.00 / 1e6,
+        "price_out": 40.00 / 1e6,
+    },
+    "gpt-6.2-sol": {
+        "vendor": "openai",
+        "model_id": "gpt-6.2-sol",
+        "price_in": 2.00 / 1e6,
+        "price_out": 10.00 / 1e6,
     },
     "ollama-glm-5.2-cloud": {
         "vendor": "ollama",
@@ -143,6 +164,9 @@ PROVIDER_REGISTRY: dict[str, dict[str, Any]] = {
         "price_out": 0.87 / 1e6,
     },
 }
+# Older configuration and persisted advisor labels remain valid inputs.
+PROVIDER_REGISTRY["gpt-5.6-sol"] = PROVIDER_REGISTRY["gpt-6.2-astra"]
+
 
 
 # ---------------------------------------------------------------------------
@@ -179,12 +203,12 @@ def _get_openai_client() -> None:
 
     All OpenAI calls use _call_codex_subprocess() so Codex OAuth is the single
     runtime auth surface. This includes support steps (triage, normalize,
-    anonymize, reconcile) and the GPT-5.6 Sol advisor lane.
+    anonymize, reconcile) and the GPT-6.2 advisor lane.
     """
     raise PermanentProviderError(
         "openai",
         "OpenAI SDK path disabled — /council uses `codex exec` subprocess "
-        "for all GPT-5.6 Sol calls via Codex OAuth.",
+        "for all GPT-6.2 calls via Codex OAuth.",
     )
 
 
@@ -246,7 +270,9 @@ def call_provider(
     if vendor == "anthropic":
         return _call_anthropic(provider, model_id, system, user, max_tokens, temperature, timeout_s, **provider_kwargs)
     elif vendor == "openai":
-        return _call_openai(provider, model_id, system, user, max_tokens, temperature, timeout_s, **provider_kwargs)
+        actual = effective_model(model_id)
+        response = _call_openai(provider, actual, system, user, max_tokens, temperature, timeout_s, **provider_kwargs)
+        return {**response, "model": actual}
     elif vendor == "google":
         return _call_google(provider, model_id, system, user, max_tokens, temperature, timeout_s, **provider_kwargs)
     elif vendor == "ollama":
@@ -459,13 +485,13 @@ def _call_codex_subprocess(
     verbosity: str = "high",
 ) -> dict[str, Any]:
     """
-    Call GPT-5.6 Sol via `codex exec` CLI subprocess.
+    Call GPT-6.2 via `codex exec` CLI subprocess.
 
     Auth is handled internally by the CLI reading ~/.codex/auth.json.
     No OPENAI_API_KEY is required.
 
     Args:
-        model:            Model identifier, e.g. "gpt-5.6-sol".
+        model:            Model identifier, e.g. "gpt-6.2-astra".
         system:           System prompt text.
         user:             User message text.
         timeout_s:        Subprocess timeout in seconds.
@@ -579,7 +605,7 @@ def _call_openai(
 
     All OpenAI provider calls route through _call_codex_subprocess() using
     Codex OAuth at ~/.codex/auth.json. This is intentional: /council must use
-    GPT-5.6 Sol for every non-advisor support step and for the GPT advisor lane.
+    GPT-6.2 Sol for bounded support and GPT-6.2 Astra for deliberation.
 
     The _use_responses_api flag is accepted only as a backwards-compatible
     no-op signal from older advisor code.

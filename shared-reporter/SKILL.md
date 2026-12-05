@@ -3,7 +3,7 @@ name: shared-reporter
 description: "Generate premium HTML reports from any NexusOS agent. 3 tiers: Card, Full, Immersive. Dark-first glassmorphism. GitHub Pages deploy (primary). VPS fallback. Standardized across all agents."
 allowed-tools: [Read, Write, Bash]
 metadata:
-  model: gpt-5.6-sol
+  model: gpt-6.2-sol
   reasoning_effort: medium
 ---
 

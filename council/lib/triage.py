@@ -15,15 +15,14 @@ from pathlib import Path
 from typing import Any
 
 from . import vk as vk_mod
-from .runtime import support_provider_key
+from .runtime import support_provider_label
 
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
 
 # Support steps use the host runtime's native model:
-# Codex -> GPT-5.6 Sol; Claude Code -> Claude runtime model.
-_MODEL = support_provider_key()
+# Codex -> GPT-6.2 Sol; Claude Code -> Claude runtime model.
 _MAX_TOKENS = 400
 _TEMPERATURE = 0.0
 _AXES = ("reversibility", "blast_radius", "cost_of_error", "normative_vs_technical", "evidence_availability")
@@ -57,7 +56,7 @@ def triage(target_text: str, threshold: int = 40, force: bool = False, task_id: 
           "reason": str,
           "support_call_count": int,
           "support_tokens": {"in": int, "out": int},
-          "haiku_call_count": int,  # legacy alias; counts successful GPT-5.6 Sol responses
+          "haiku_call_count": int,  # legacy alias; counts successful GPT-6.2 Sol responses
           "haiku_tokens": {"in": int, "out": int},  # legacy alias
         }
 
@@ -248,12 +247,13 @@ def _call_haiku(system_prompt: str, user_prompt: str) -> dict:
 
     try:
         result = call_provider(
-            _MODEL,
+            support_provider_label(),
             system=system_prompt,
             user=user_prompt,
             max_tokens=_MAX_TOKENS,
             temperature=_TEMPERATURE,
             timeout_s=60.0,
+            reasoning={"effort": "medium"},
         )
         return {
             "content": result.get("text", ""),

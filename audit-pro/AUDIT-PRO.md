@@ -135,30 +135,30 @@ Emit VK: `🔍 [AUDIT-PRO] tier: {TIER} | dse: {DSE-NAME(s)|none}`
 
 | Subject Type | Primary Agent | Secondary Agents | Model |
 |-------------|--------------|-----------------|-------|
-| `code` | `code-auditor` | `silent-failure-auditor`, `bestpractices-auditor` | Codex/GPT-5.6 Sol (`max`) |
-| `procedure` | `procedure-auditor` | `bestpractices-auditor` | Codex/GPT-5.6 Sol (`max`) |
-| `skill` | `skill-auditor` | `procedure-auditor` (structure), `bestpractices-auditor` | Codex/GPT-5.6 Sol (`max`) |
-| `plugin` | `plugin-auditor` | `skill-auditor` (if has SKILL.md) | Codex/GPT-5.6 Sol (`max`) |
-| `architecture` | `architecture-auditor` | `config-auditor`, `bestpractices-auditor` | Codex/GPT-5.6 Sol (`max`) |
-| best-practices check | `bestpractices-auditor` | — | Codex/GPT-5.6 Sol (`max`) |
-| `config` | `config-auditor` | `silent-failure-auditor` | Codex/GPT-5.6 Sol (`max`) |
-| `prompt` | `prompt-auditor` | — | Codex/GPT-5.6 Sol (`max`) |
-| portability explicit | `plugin-auditor` (DSE-COMPAT) | any primary agent | Codex/GPT-5.6 Sol (`max`) |
-| confidence scoring | `confidence-scorer` | — | Codex/GPT-5.6 Sol (`max`) internal confidence pass |
+| `code` | `code-auditor` | `silent-failure-auditor`, `bestpractices-auditor` | Codex/GPT-6.2 Astra (`high`) |
+| `procedure` | `procedure-auditor` | `bestpractices-auditor` | Codex/GPT-6.2 Astra (`high`) |
+| `skill` | `skill-auditor` | `procedure-auditor` (structure), `bestpractices-auditor` | Codex/GPT-6.2 Astra (`high`) |
+| `plugin` | `plugin-auditor` | `skill-auditor` (if has SKILL.md) | Codex/GPT-6.2 Astra (`high`) |
+| `architecture` | `architecture-auditor` | `config-auditor`, `bestpractices-auditor` | Codex/GPT-6.2 Astra (`high`) |
+| best-practices check | `bestpractices-auditor` | — | Codex/GPT-6.2 Astra (`high`) |
+| `config` | `config-auditor` | `silent-failure-auditor` | Codex/GPT-6.2 Astra (`high`) |
+| `prompt` | `prompt-auditor` | — | Codex/GPT-6.2 Astra (`high`) |
+| portability explicit | `plugin-auditor` (DSE-COMPAT) | any primary agent | Codex/GPT-6.2 Astra (`high`) |
+| confidence scoring | `confidence-scorer` | — | Codex/GPT-6.2 Astra (`high`) internal confidence pass |
 
 Canonical role term: **in-session reconciler** = the active agent/session/agent-runtime auditor that reads external findings, audits independently, and owns final findings/verdict. Older wording (`agent`, `agent/session`, `agent runtime`) refers to this same role unless explicitly marked external.
 
 Per-agent rubrics: `references/agent-scoring-rubric.md`.
 
-`confidence-scorer` is an internal Codex/GPT-5.6 Sol (`max`) scoring pass. It filters or downgrades low-confidence findings and does not create new findings unless the main audit pass independently verifies them.
+`confidence-scorer` is an internal Codex/GPT-6.2 Astra (`high`) scoring pass. It filters or downgrades low-confidence findings and does not create new findings unless the main audit pass independently verifies them.
 
 **Model selection:**
 
 | Condiție | Mode | Modele |
 |---------|------|--------|
-| <300 linii + fără bash + fără security | `single` | Codex/GPT-5.6 Sol (`max`) authority |
-| ≥300 linii SAU bash SAU security | `crossmodel` | Claude CLI discovery + GLM 5.2 discovery + Codex/GPT-5.6 Sol (`max`) reconciliation |
-| Plans / architecture docs | `crossmodel` | Claude CLI discovery + GLM 5.2 discovery + Codex/GPT-5.6 Sol (`max`) reconciliation |
+| <300 linii + fără bash + fără security | `single` | Codex/GPT-6.2 Astra (`high`) authority |
+| ≥300 linii SAU bash SAU security | `crossmodel` | Claude CLI discovery + GLM 5.2 discovery + Codex/GPT-6.2 Astra (`high`) reconciliation |
+| Plans / architecture docs | `crossmodel` | Claude CLI discovery + GLM 5.2 discovery + Codex/GPT-6.2 Astra (`high`) reconciliation |
 | `--codex-only` / `--crossmodel` forced | override | Forțează Codex single-authority sau three-lane cross-model |
 
 Emit VK: `🔍 [AUDIT-PRO] mode: {single|crossmodel} | agents: {list}`
@@ -180,11 +180,9 @@ Verifică disponibilitatea modelelor înainte de dispatch. Codex CLI (`codex --v
 | any | any | ❌ | ABORT — external discovery cannot replace final authority; write `.failed.md` |
 
 **ENFORCEMENT (HARD — no exceptions):**
-- If `--light` is NOT passed and auto-routing selects cross-model, model availability must return `FULL_TRIANGLE`; otherwise fail closed.
-- If `--light` IS passed → Codex-only is correct, skip external dispatch.
-- If user explicitly passes `--codex-only` → Codex-only is correct.
-- In ALL other cases, dispatch every model that pre-flight reports as available. Log which models were dispatched in the VK.
-- **NEVER** silently downgrade from cross-model to Codex-only when external models are available. If you skip a model, log the technical reason.
+- Codex-only is the default for all targets.
+- Use external lanes only when the user explicitly authorizes the provider and target scope. Pass only material approved for that provider.
+- Explicit `--crossmodel` requires `FULL_TRIANGLE`. Fail closed when a required lane is unavailable and report the reason.
 
 ---
 
@@ -211,7 +209,7 @@ Directory structure of files included in this payload:
 DISCLAIMER: You received Tier 1 files only. Paths in plugin.json are relative to the plugin root. Do not flag missing files unless they are referenced within the files you received AND are not marked as optional.
 
 Model roles in this audit system:
-- Codex/GPT-5.6 Sol = authority (audit + verdict).
+- Codex/GPT-6.2 Astra = authority (audit + verdict).
 - Internal Codex confidence pass = scoring only; external models remain discovery-only.
 - External models (you) = discovery only. Your findings require Codex confirmation before being included in the final report.
 
@@ -265,7 +263,7 @@ Lansează agenții selectați. Agenții independenți rulează în paralel; agen
 
 ### Step 8: CONFIDENCE PASS
 
-`confidence-scorer` este un pass intern al autorității Codex/GPT-5.6 Sol și scorează toate findings 0-100.
+`confidence-scorer` este un pass intern al autorității Codex/GPT-6.2 Astra și scorează toate findings 0-100.
 
 **Reguli stricte:**
 - Pass-ul de confidence NU produce findings noi
@@ -516,7 +514,7 @@ Salvează fiecare audit cu delta față de auditul anterior pe același target.
 | Name | Version/Source | Required/Optional | Purpose |
 |------|---------------|------------------|---------|
 | FORGE-AUDIT v1.7 | bundled references and `AUDIT-PRO.md` | Required | Parent rubric lineage — sursă NPLF calibration, DSE-WORKFLOW, DSE-RESEARCH |
-| Codex CLI | `codex` CLI binary (PATH), model `${AUDIT_PRO_CODEX_MODEL:-gpt-5.6-sol}`, reasoning `${AUDIT_PRO_CODEX_REASONING_EFFORT:-max}` | Required | Default audit authority and final reconciler — all final findings + verdict |
+| Codex CLI | `codex` CLI binary (PATH), model from the CLI catalog (gpt-6.2-astra, then gpt-6-astra), exact override `AUDIT_PRO_CODEX_MODEL`, reasoning `${AUDIT_PRO_CODEX_REASONING_EFFORT:-high}` | Required | Default audit authority and final reconciler — all final findings + verdict |
 | Ollama Cloud GLM 5.2 | HTTPS endpoint + `OLLAMA_API_KEY` from environment or Keychain | Optional normally; required for `--crossmodel` | External one-shot discovery audit |
 | Claude CLI Opus 4.8 | `claude` CLI binary (PATH), model `${CLAUDE_AUDIT_MODEL:-claude-opus-4-8}` | Optional normally; required for `--crossmodel` | External one-shot discovery audit via `claude-opus-audit-dispatch.sh` |
 | optional knowledge-store API | `${AUDIT_PRO_STORE_URL:-disabled}/api/store` | Optional | Logging audit results when explicitly configured; fallback: `output/pending/` |
@@ -607,9 +605,9 @@ Profilele care referențiază aceste DSE-uri folosesc NPLF standard până la de
 
 Lista explicită de acțiuni interzise. IDs canonice: AP-001 = item 1, AP-002 = item 2, …, AP-013 = item 13.
 
-1. **NEVER** lăsa un model extern să producă verdictul final — Codex/GPT-5.6 Sol este autoritatea
+1. **NEVER** lăsa un model extern să producă verdictul final — Codex/GPT-6.2 Astra este autoritatea
 2. **NEVER** sări confidence pass pe audituri automatizate (hook, loop)
-3. **NEVER** trata verdictul GLM 5.2 sau Claude CLI Opus 4.8 ca autoritar — Codex/GPT-5.6 Sol este autoritatea finală; external models are discovery only
+3. **NEVER** trata verdictul GLM 5.2 sau Claude CLI Opus 4.8 ca autoritar — Codex/GPT-6.2 Astra este autoritatea finală; external models are discovery only
 4. **NEVER** șterge skill/procedură de audit veche înainte ca cea nouă să fie verificată funcțional
 5. **NEVER** audita fără a încărca un profil (folosește `default.local.md` dacă niciun profil explicit)
 6. **NEVER** dispatcha cross-model fără pasul de sanitize. `claude-opus-audit-dispatch.sh` și `glm-audit-dispatch.sh` both require sanitize.
@@ -651,7 +649,7 @@ Schema standard folosită de toți agenții și în cross-model merge:
   "summary": "What is wrong — one sentence, actionable",
   "fix": "Concrete fix — specific enough to implement without context",
   "confidence": 85,
-  "source": "codex-gpt-5.6-sol|claude-opus-4.8|glm-5.2"
+  "source": "codex-gpt-6.2-astra|claude-opus-4.8|glm-5.2"
 }
 ```
 

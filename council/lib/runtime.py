@@ -4,10 +4,10 @@ runtime.py -- Runtime-aware support-model routing for /council.
 Advisor lanes stay fixed:
   - Ollama Cloud GLM 5.2
   - Claude Opus 4.8
-  - GPT-5.6 Sol
+  - GPT-6.2 Astra
 
 Non-advisor support steps use the host runtime's native model:
-  - Codex/.agents -> GPT-5.6 Sol via Codex OAuth
+  - Codex/.agents -> GPT-6.2 Sol for preparation and GPT-6.2 Astra for synthesis via Codex OAuth
   - Claude Code   -> Claude Opus 4.8 via Claude CLI/OAuth
 
 Override with COUNCIL_SUPPORT_PROVIDER when an operator needs an explicit
@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+
+from .codex_models import effective_model
 
 
 def runtime_name() -> str:
@@ -36,16 +38,21 @@ def runtime_name() -> str:
     return "codex"
 
 
-def support_provider_key() -> str:
+def support_provider_key(*, deliberation: bool = False) -> str:
     """Return the provider key for non-advisor support calls."""
     override = os.environ.get("COUNCIL_SUPPORT_PROVIDER")
     if override:
         return override
     if runtime_name() == "claude-code":
         return "opus-4-8"
-    return "gpt-5.6-sol"
+    return "gpt-6.2-astra" if deliberation else "gpt-6.2-sol"
 
 
-def support_provider_label() -> str:
+def support_provider_label(*, deliberation: bool = False) -> str:
     """Human-readable label for ledgers and reports."""
-    return support_provider_key()
+    return effective_model(support_provider_key(deliberation=deliberation))
+
+
+def telegram_delivery_enabled() -> bool:
+    """A caller may opt in to Telegram for an explicitly requested delivery."""
+    return os.environ.get("COUNCIL_TELEGRAM_ENABLED", "").strip().lower() in {"1", "true", "yes", "on"}

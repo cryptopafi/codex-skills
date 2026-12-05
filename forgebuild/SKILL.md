@@ -2,7 +2,7 @@
 name: forgebuild
 description: "Create, convert, assemble, or build portable NexusOS procedures, skills, and plugin bundles using the canonical FORGEBUILD v2.1 procedure. Use when Pafi says forgebuild, forge/build a procedure, create a reusable workflow, turn a procedure into a skill, build a plugin/skill bundle, or standardize a skill across Codex/Claude runtimes. ANTI-PATTERN: Do not use for one-off task execution, ordinary code edits, or prompt optimization."
 metadata:
-  model: gpt-5.6-sol
+  model: gpt-6.2-sol
   reasoning_effort: high
 ---
 

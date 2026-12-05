@@ -2,8 +2,8 @@
 name: ruo-supabase-mutation-audit
 description: "Convert every proposed RUO Peptides/PeptraLabs Supabase mutation into a validated Hermes-main/default instruction set while keeping Codex read-only. Use after ruo-supabase-guardrails for data, schema/config/RLS/storage/RPC, dashboard sync, runtime access, or migration changes. ANTI-PATTERN: Never treat HANDOFF_READY as permission for Codex to execute a Supabase mutation."
 metadata:
-  model: gpt-5.6-sol
-  reasoning_effort: max
+  model: gpt-6.2-astra
+  reasoning_effort: high
   forge_version: "2.1"
   version: "2.0.0"
 ---
